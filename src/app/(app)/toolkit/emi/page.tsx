@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CalculatorFace, type Mood } from "@/components/calculator-face";
-import { DataTable } from "@/components/data-table";
-import { EDGE, PageTitle, Section } from "@/components/section";
-import { calculateEmi, compareLengths, isValid, type Loan } from "@/lib/emi";
-import { formatRupees, plural } from "@/lib/format";
+import { EDGE, PageTitle } from "@/components/section";
+import { calculateEmi, isValid, type Loan } from "@/lib/emi";
+import { formatRupees } from "@/lib/format";
 
 const AMOUNTS = [["₹50,000", "50000"], ["₹1 lakh", "100000"], ["₹5 lakh", "500000"]];
 const UNITS = ["years", "months"] as const;
@@ -17,8 +15,6 @@ const ROUND = "flex size-11 shrink-0 items-center justify-center rounded-full bg
 
 /** Keeps digits and at most one decimal point. */
 const toDecimal = (text: string) => text.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1");
-
-const moodFor = (interest: number, amount: number): Mood => (interest < amount * 0.25 ? "happy" : interest < amount * 0.6 ? "unsure" : "worried");
 
 export default function EmiPage() {
   const [amount, setAmount] = useState("100000");
@@ -44,7 +40,7 @@ export default function EmiPage() {
 
       <div className={`${EDGE} grid items-center gap-x-16 gap-y-10 py-10 xl:grid-cols-[3fr_2fr]`}>
         <div className="rounded-[2.25rem] bg-brand p-4 shadow-[0_10px_0_#1a3798] sm:p-6">
-          <div aria-live="polite" className="flex min-h-36 flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-3xl bg-brand-soft p-5 text-center sm:justify-between sm:text-left">
+          <div aria-live="polite" className="flex min-h-32 items-center justify-center rounded-3xl bg-brand-soft p-5 text-center">
             {result ? (
               <p>
                 <span className="block text-muted">You pay each month</span>
@@ -53,7 +49,6 @@ export default function EmiPage() {
             ) : (
               <p className="max-w-xs">Enter ₹10,000 to ₹1 crore, a rate up to 40%, and 3 months to 30 years.</p>
             )}
-            <CalculatorFace mood={result ? moodFor(result.interest, loan.amount) : "asleep"} />
           </div>
 
           <div className="mt-4 space-y-4">
@@ -132,24 +127,6 @@ export default function EmiPage() {
           </div>
         )}
       </div>
-
-      {result && (
-        <Section title="What if you repay faster or slower?">
-          <p>A shorter loan has a higher EMI but costs less in total. Choose the shortest one you can pay comfortably every month.</p>
-          <DataTable
-            caption="Cost by loan length"
-            table={{
-              columns: [{ label: "Length" }, { label: "EMI", right: true }, { label: "Interest", right: true }, { label: "Total", right: true }],
-              rows: compareLengths(loan).map((option) => [
-                `${plural(option.months, "month")}${option.months === months ? " (yours)" : ""}`,
-                formatRupees(option.emi),
-                formatRupees(option.interest),
-                formatRupees(option.total),
-              ]),
-            }}
-          />
-        </Section>
-      )}
     </>
   );
 }

@@ -16,10 +16,3 @@ export function calculateEmi({ amount, rate, months }: Loan) {
   const emi = monthly === 0 ? amount / months : (amount * monthly * growth) / (growth - 1);
   return { emi, interest: emi * months - amount, total: emi * months };
 }
-
-/** The same loan over a year less, as chosen, and a year more, where allowed. */
-export const compareLengths = (loan: Loan) =>
-  [-12, 0, 12]
-    .map((change) => ({ ...loan, months: loan.months + change }))
-    .filter(isValid)
-    .map((option) => ({ months: option.months, ...calculateEmi(option) }));

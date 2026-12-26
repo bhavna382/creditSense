@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { fetchReport } from "@/server/bureau/client";
 import { CARDS, explainCard, findCards, reasonsToWait, type Answers } from "./cards";
-import { calculateEmi, compareLengths, isValid } from "./emi";
+import { calculateEmi, isValid } from "./emi";
 import type { SavedReport } from "./store";
 
 const answers = (change: Partial<Answers>): Answers => ({ score: null, income: 40000, work: "Salaried", deposit: 0, ...change });
@@ -60,11 +60,9 @@ test("EMI matches known values", () => {
 });
 
 test("a longer loan has a smaller EMI but costs more", () => {
-  const options = compareLengths({ amount: 300000, rate: 14, months: 36 });
-  expect(options.map(({ months }) => months)).toEqual([24, 36, 48]);
-  expect(options[0].emi).toBeGreaterThan(options[2].emi);
-  expect(options[0].interest).toBeLessThan(options[2].interest);
-  expect(compareLengths({ amount: 300000, rate: 14, months: 12 }).map(({ months }) => months)).toEqual([12, 24]);
+  const [short, long] = [24, 48].map((months) => calculateEmi({ amount: 300000, rate: 14, months }));
+  expect(short.emi).toBeGreaterThan(long.emi);
+  expect(short.interest).toBeLessThan(long.interest);
 });
 
 test("impossible loans are refused", () => {
