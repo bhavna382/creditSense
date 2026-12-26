@@ -12,10 +12,10 @@ export default function DisputesPage() {
 
   return (
     <div className="rounded-2xl border border-line bg-white p-5 md:p-6">
-      <h1 className="text-2xl font-bold tracking-tight">Disputes</h1>
+      <h1 className="page-title">Disputes</h1>
       {disputes.length === 0 ? (
         <div className="mt-6">
-          <h2 className="text-lg font-semibold">No disputes</h2>
+          <h2 className="subheading">No disputes</h2>
           <p className="mt-1 text-muted">If something in your report is wrong, choose &quot;Raise a dispute&quot; at the end of your full report.</p>
           <Link href="/home/report#error-check" className="mt-4 inline-block font-semibold text-brand">Check my report →</Link>
         </div>
@@ -25,7 +25,7 @@ export default function DisputesPage() {
             <li key={dispute.id}>
               <Link href={`/disputes/${dispute.id}`} className="flex flex-wrap items-center justify-between gap-3 py-4 hover:text-brand">
                 <span>
-                  <span className="block text-lg font-semibold">{ISSUES[dispute.issue].title}</span>
+                  <span className="block subheading">{ISSUES[dispute.issue].title}</span>
                   <span className="block text-muted">{dispute.account} · {disputeCode(dispute.id)}</span>
                 </span>
                 <DisputeBadge dispute={dispute} />

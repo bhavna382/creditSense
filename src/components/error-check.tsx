@@ -7,8 +7,10 @@ import { describeDispute } from "@/lib/disputes";
 import { isSameFlag, openDispute, setFlags, type SavedReport } from "@/lib/store";
 import { RaiseDispute } from "./raise-dispute";
 
-const PRIMARY = "rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand/90";
-const SECONDARY = "rounded-xl border border-line px-5 py-2.5 font-semibold hover:border-brand";
+const BUTTON = "flex-1 rounded-xl px-3 py-2.5 font-semibold whitespace-nowrap sm:px-5";
+const PRIMARY = `${BUTTON} bg-brand text-white hover:bg-brand/90`;
+const WHITE = `${BUTTON} bg-white text-brand hover:bg-white/60`;
+const SOFT = `${BUTTON} bg-brand-soft text-brand hover:bg-brand/15`;
 const LINK = "font-semibold text-brand hover:underline";
 
 export function ErrorCheck({ report }: { report: SavedReport }) {
@@ -22,10 +24,18 @@ export function ErrorCheck({ report }: { report: SavedReport }) {
   }
 
   return (
-    <section aria-labelledby="error-check" className="rounded-2xl border border-line bg-white p-5">
-      <h2 id="error-check" className="text-lg font-semibold">Does anything in this report look wrong?</h2>
-      {!flags && <p className="mt-1 text-muted">Check this first, so you don&apos;t pay for something that isn&apos;t yours.</p>}
-      {flags?.length === 0 && <p className="mt-1 text-muted">You said everything looks right. You can still raise a dispute if you spot something.</p>}
+    <section id="error-check" aria-labelledby="error-check-title" className={`scroll-mt-4 rounded-2xl border px-5 py-4 md:px-8 ${flags ? "border-line bg-white" : "border-brand/30 bg-brand-soft"}`}>
+      <div className="flex flex-col gap-x-8 gap-y-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 id="error-check-title" className="inline font-semibold">Does anything look wrong?</h2>{" "}
+          {!flags && <p className="inline text-muted">Check this before you pay anything.</p>}
+          {flags?.length === 0 && <p className="inline text-muted">You said everything looks right. You can still raise a dispute if you spot something.</p>}
+        </div>
+        <div className="flex shrink-0 gap-3">
+          {!flags && <button onClick={() => setFlags(id, [])} className={PRIMARY}>It all looks right</button>}
+          <button onClick={() => setRaising(true)} className={flags ? SOFT : WHITE}>Raise a dispute</button>
+        </div>
+      </div>
       {flags && flags.length > 0 && (
         <ul className="mt-3 divide-y divide-line">
           {flags.map((flag) => (
@@ -42,10 +52,6 @@ export function ErrorCheck({ report }: { report: SavedReport }) {
           ))}
         </ul>
       )}
-      <div className="mt-4 flex flex-wrap gap-3">
-        {!flags && <button onClick={() => setFlags(id, [])} className={PRIMARY}>No, it all looks right</button>}
-        <button onClick={() => setRaising(true)} className={SECONDARY}>{flags ? "Raise a dispute" : "Yes, raise a dispute"}</button>
-      </div>
       {raising && <RaiseDispute report={report} onClose={() => setRaising(false)} />}
     </section>
   );

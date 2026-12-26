@@ -20,7 +20,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     >
       <div className="space-y-5 p-6">
         <header className="flex items-start justify-between gap-4">
-          <h2 id="modal-title" className="text-xl font-semibold">{title}</h2>
+          <h2 id="modal-title" className="heading">{title}</h2>
           <button onClick={close} aria-label="Close" className="rounded-lg px-2 text-xl text-muted hover:text-ink">×</button>
         </header>
         {children(close)}

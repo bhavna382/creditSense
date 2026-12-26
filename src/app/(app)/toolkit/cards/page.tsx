@@ -12,7 +12,7 @@ function CardBox({ card, reason }: { card: Card; reason?: string }) {
   return (
     <li className={`relative flex flex-col rounded-2xl border bg-white p-6 ${reason ? "border-2 border-brand shadow-md" : "border-line"}`}>
       {reason && <p className="absolute -top-4 left-6 rounded-full bg-brand px-4 py-1 text-sm font-semibold text-white">Recommended</p>}
-      <h2 className="text-xl font-bold tracking-tight">{card.name}</h2>
+      <h3 className="subheading">{card.name}</h3>
       {reason && <p className="mt-2">{reason}</p>}
       <dl className="mt-4 mb-5 space-y-3">
         {[
@@ -38,7 +38,7 @@ function Results({ answers, waitFor }: { answers: Answers; waitFor: string[] }) 
     <>
       {wait && (
         <section className="rounded-2xl border border-warning bg-amber-50 p-6">
-          <h2 className="text-xl font-bold tracking-tight">It&apos;s better to wait before you apply</h2>
+          <h2 className="heading">It&apos;s better to wait before you apply</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5">{waitFor.map((reason) => <li key={reason}>{reason}</li>)}</ul>
           {cards.length > 0 && <p className="mt-3">When you&apos;re ready, the cards below fit your answers.</p>}
         </section>
@@ -49,7 +49,7 @@ function Results({ answers, waitFor }: { answers: Answers; waitFor: string[] }) 
         </ul>
       ) : (
         <section className="rounded-2xl border border-line p-6">
-          <h2 className="text-xl font-bold tracking-tight">No card on our list fits yet</h2>
+          <h2 className="heading">No card on our list fits yet</h2>
           <p className="mt-2">
             The simplest start is a card against a fixed deposit. The smallest deposit on our list is {formatRupees(Math.min(...CARDS.flatMap(({ deposit }) => deposit ?? [])))}. Save towards that first, and don&apos;t borrow to do it.
           </p>
@@ -81,7 +81,7 @@ export default function CardsPage() {
         {answers && <Results answers={answers} waitFor={reasonsToWait(report)} />}
         {showAll && rest.length > 0 && (
           <section aria-labelledby="all-cards" className="pt-4">
-            <h2 id="all-cards" className="text-2xl font-bold tracking-tight">{answers ? "The other cards we compare" : "All the cards we compare"}</h2>
+            <h2 id="all-cards" className="heading">{answers ? "The other cards we compare" : "All the cards we compare"}</h2>
             {answers && <p className="mt-1">These don&apos;t match your answers, so the bank may say no.</p>}
             <ul className="mt-5 grid gap-6 lg:grid-cols-2">{rest.map((card) => <CardBox key={card.id} card={card} />)}</ul>
           </section>

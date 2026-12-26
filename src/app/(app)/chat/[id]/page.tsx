@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AskAiButton } from "@/components/ask-ai-button";
 import { AskBox } from "@/components/ask-box";
 import { ChatButtons } from "@/components/chat-buttons";
 import { ask } from "@/lib/ask";
@@ -35,7 +34,7 @@ function Conversation({ chat: { id, title, messages }, session }: { chat: Chat; 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 md:px-8">
       <h1 className="sr-only">{title}</h1>
-      <div role="log" className="flex-1 space-y-6 pt-8 pb-20 leading-relaxed xl:pb-8">
+      <div role="log" className="flex-1 space-y-6 py-8 leading-relaxed">
         {messages.map(({ id: messageId, role, text, buttons }) =>
           role === "user" ? (
             <p key={messageId} className="ml-auto w-fit max-w-[85%] rounded-2xl bg-brand px-4 py-3 break-words whitespace-pre-line text-white">{text}</p>
@@ -55,7 +54,6 @@ function Conversation({ chat: { id, title, messages }, session }: { chat: Chat; 
         )}
       </div>
       <div className="sticky bottom-0 bg-canvas pt-2 pb-4">
-        <AskAiButton className="absolute right-0 bottom-full mb-2 xl:fixed xl:right-8 xl:bottom-6 xl:mb-0" />
         <AskBox onAsk={send} disabled={thinking} />
         <p className="mt-2 text-center text-xs text-muted">AI can make mistakes. Check important details in your report.</p>
       </div>
@@ -73,7 +71,7 @@ export default function ChatPage() {
   if (chat) return <Conversation key={id} chat={chat} session={session} />;
   return (
     <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-      <h1 className="text-xl font-semibold">This chat isn&apos;t in this browser</h1>
+      <h1 className="heading">This chat isn&apos;t in this browser</h1>
       <p className="mt-2 text-muted">It may have been deleted, or belong to another user or device.</p>
       <Link href="/chat" className="mt-4 inline-block font-semibold text-brand">Start a new chat</Link>
     </div>

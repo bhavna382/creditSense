@@ -14,7 +14,7 @@ export default function NewChatPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-6 px-4 py-10">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Hi {session.user.name}, what would you like to know?</h1>
+        <h1 className="page-title">Hi {session.user.name}, what would you like to know?</h1>
         <p className="mt-3 text-lg text-muted">Ask anything about your credit score, report, cards or loans.</p>
       </div>
       <AskBox onAsk={start} autoFocus />

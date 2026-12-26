@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { fetchReport } from "@/server/bureau/client";
 import { autopayAction, doneKeys, isMarkedDone } from "./actions";
-import { accountDetails, enquiryTable, historyTable, sortAccounts } from "./full-report";
+import { accountDetails, historyTable, sortAccounts } from "./full-report";
 
 test("every reported month appears once, in its own year", async () => {
   for (const user of ["rahul", "ananya"] as const) {
@@ -21,13 +21,12 @@ test("a late month lands in the right cell", async () => {
 });
 
 test("details leave out what wasn't reported", async () => {
-  const { accounts, enquiries } = await fetchReport("ananya");
+  const { accounts } = await fetchReport("ananya");
   const labels = accountDetails(accounts[0]).map(({ label }) => label);
   expect(labels).toContain("Loan amount");
   expect(labels).not.toContain("Card limit");
   expect(labels).not.toContain("Closed");
   expect(sortAccounts(accounts).at(-1)?.status).toBe("Closed");
-  expect(enquiryTable(enquiries).rows).toHaveLength(5);
 });
 
 test("autopay is done only when every account is, or was marked before we tracked them separately", async () => {

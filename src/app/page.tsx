@@ -26,7 +26,7 @@ export default function StartPage() {
         <p className="mt-4 max-w-xl text-xl text-balance text-muted">Understand your credit report, and fix what is holding your score back.</p>
       </div>
       <section aria-labelledby="choose">
-        <h2 id="choose" className="text-lg font-semibold">Choose a demo user to continue</h2>
+        <h2 id="choose" className="heading">Choose a demo user to continue</h2>
         <p className="mt-1 text-muted">These people are made up. You won&apos;t need any of your own details.</p>
         <div className="mt-5 grid gap-4 md:grid-cols-3">
           {DEMO_USERS.map(({ id, name, summary }) => (

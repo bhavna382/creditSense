@@ -20,14 +20,14 @@ export default function DisputePage() {
   if (!dispute) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold">This dispute isn&apos;t in this browser</h1>
+        <h1 className="heading">This dispute isn&apos;t in this browser</h1>
         <p className="mt-2 text-muted">It may have been removed, or belong to another user or device.</p>
         <Link href="/home/disputes" className="mt-4 inline-block font-semibold text-brand">See your disputes</Link>
       </div>
     );
   }
 
-  const { intro, proof, steps, help, ask } = GUIDES[dispute.issue];
+  const { intro, steps, help, ask } = GUIDES[dispute.issue];
   const reported = dispute.result === "reported";
 
   function remove() {
@@ -46,14 +46,14 @@ export default function DisputePage() {
       <article>
         <header className={`${EDGE} grid gap-x-12 gap-y-8 py-8 md:grid-cols-2 ${ask ? "bg-brand-soft" : "bg-red-50"}`}>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-balance md:text-4xl">{ISSUES[dispute.issue].title}</h1>
+            <h1 className="page-title">{ISSUES[dispute.issue].title}</h1>
             <p className="mt-2 text-lg">{dispute.account}</p>
             <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
               <DisputeBadge dispute={dispute} />
               Our reference: {disputeCode(dispute.id)}
             </p>
             <p className="mt-5">{intro}</p>
-            <h2 className="mt-6 font-semibold">What your report from {formatDate(dispute.reportDate)} shows</h2>
+            <h2 className="subheading mt-6">What your report from {formatDate(dispute.reportDate)} shows</h2>
             <dl className="mt-3 grid grid-cols-2 gap-x-8 gap-y-4">
               {dispute.facts.map(({ label, value }) => (
                 <div key={label} className="flex flex-col-reverse justify-end">
@@ -67,7 +67,7 @@ export default function DisputePage() {
             <EmailLender dispute={dispute} />
           ) : (
             <div>
-              <h2 className="text-2xl font-bold tracking-tight">If you think it is fraud, report it today</h2>
+              <h2 className="heading">If you think it is fraud, report it today</h2>
               <p className="mt-4">
                 Use the <a href={LINKS.cybercrime.url} target="_blank" rel="noreferrer" className={LINK}>National Cyber Crime Portal</a>, or call{" "}
                 <a href={LINKS.helpline.url} className={LINK}>1930</a>, the government&apos;s helpline for financial fraud.

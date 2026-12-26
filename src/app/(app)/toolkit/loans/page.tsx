@@ -12,7 +12,7 @@ export default function LoansPage() {
           {LOAN_TYPES.map(({ name, security, what, choose, careful }) => (
             <li key={name} className="grid gap-x-12 gap-y-4 py-7 md:grid-cols-[2fr_3fr]">
               <div>
-                <h3 className="text-xl font-semibold">{name}</h3>
+                <h3 className="subheading">{name}</h3>
                 <p className="mt-1">{what}</p>
                 <p className="mt-2 text-muted">What you pledge: <span className="font-semibold text-ink">{security}</span></p>
               </div>

@@ -12,6 +12,8 @@ const MARK: Record<PaymentMark["status"], string> = {
 const meterStyle = (percent: number) =>
   percent > 50 ? ["bg-critical", "bg-red-100"] : percent > 30 ? ["bg-warning", "bg-amber-100"] : ["bg-good", "bg-green-100"];
 
+const labelOf = ({ status, text }: PaymentMark) => (status === "late" && Number(text) ? `${text} days late` : status);
+
 function CellContent({ cell }: { cell: Cell }) {
   if (typeof cell === "string") return cell;
   if ("percent" in cell) {
@@ -26,12 +28,49 @@ function CellContent({ cell }: { cell: Cell }) {
       </span>
     );
   }
-  const label = cell.status === "late" && Number(cell.text) ? `${cell.text} days late` : cell.status;
+  const label = labelOf(cell);
   return (
     <span title={label} className={`mx-auto flex h-7 w-8 items-center justify-center rounded text-sm font-semibold ${MARK[cell.status]}`}>
       <span aria-hidden>{cell.text}</span>
       <span className="sr-only">{label}</span>
     </span>
+  );
+}
+
+/** On a phone, twelve months fit only if each row's name sits above its squares. */
+function PhoneMarks({ columns, rows }: Pick<Table, "columns" | "rows">) {
+  return (
+    <ul className="mt-4 divide-y divide-line border-y border-line md:hidden">
+      {rows.map((row, rowIndex) => (
+        <li key={rowIndex} className="py-3">
+          <p className="flex justify-between gap-4 font-semibold">
+            {columns.map(({ label, marks }, index) => {
+              const cell = row[index];
+              if (marks || typeof cell !== "string" || cell === "–") return null;
+              return index === 0 ? <span key={label}>{cell}</span> : <span key={label} className="shrink-0">{cell} <span className="font-normal text-muted">{label.toLowerCase()}</span></span>;
+            })}
+          </p>
+          <ul className="mt-2 grid grid-cols-12 gap-1 text-center">
+            {columns.map(({ label, marks }, index) => {
+              const cell = row[index];
+              if (!marks) return null;
+              const mark = typeof cell === "object" && "status" in cell ? cell : null;
+              return (
+                <li key={label}>
+                  <span aria-hidden className="block text-xs text-muted">{label[0]}</span>
+                  {mark && (
+                    <>
+                      <span aria-hidden className={`flex h-6 items-center justify-center rounded text-xs font-semibold tracking-tighter ${MARK[mark.status]}`}>{mark.text}</span>
+                      <span className="sr-only">{label}: {labelOf(mark)}</span>
+                    </>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -42,7 +81,8 @@ export function DataTable({ caption, table: { columns, rows, total } }: { captio
 
   return (
     <>
-      <div className="relative mt-4 overflow-x-auto" tabIndex={0} role="region" aria-label={caption}>
+      {legend && <PhoneMarks columns={columns} rows={rows} />}
+      <div className={`relative mt-4 overflow-x-auto ${legend ? "hidden md:block" : ""}`} tabIndex={0} role="region" aria-label={caption}>
         <table className="w-full text-left tabular-nums">
           <thead className="border-b-2 border-line text-sm text-muted">
             <tr>

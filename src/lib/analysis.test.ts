@@ -32,9 +32,17 @@ test("Ananya: payments and card use need fixing, and come first", async () => {
   expect(findings[0].lines.join(" ")).toMatch(/₹8,450 is overdue now on your Bajaj Finance personal loan.*3 late payments.*Nov 2026, Aug 2026 and Jun 2026/);
   expect(findings[1].lines.join(" ")).toMatch(/₹2,19,000 of your ₹3,50,000.*62.6%.*78%.*₹1,05,000 for you. Paying ₹1,14,000/);
   expect(findings[2].stats[0].value).toBe("4");
-  expect(findings[2].table!.rows).toHaveLength(4);
+  expect(findings[2].table!.rows).toHaveLength(5);
   expect(findings[4].lines[0]).toContain("₹2,19,000 on cards and ₹2,02,700 on loans");
   expect(findings[4].table!.total).toEqual(["Total", "₹4,21,700", "₹12,700", ""]);
+});
+
+test("advice is always one of the lines, so the AI reads it too", async () => {
+  for (const user of ["rahul", "ananya"] as const) {
+    const advised = analyse(await fetchReport(user)).findings.filter(({ advice }) => advice);
+    expect(advised.length).toBeGreaterThan(1);
+    for (const { advice, lines } of advised) expect(lines).toContain(advice);
+  }
 });
 
 test("the tables show the same numbers as the text", async () => {

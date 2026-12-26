@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { Icon } from "@/components/icons";
+import { BottomTabs, TopTabs } from "@/components/nav-tabs";
 import { APP_NAME } from "@/lib/config";
 import { signOut, useAppState, useSession } from "@/lib/store";
-import { AskAiButton } from "./ask-ai-button";
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const state = useAppState();
@@ -22,16 +23,37 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex items-center justify-between gap-4 border-b border-line bg-white px-4 py-2.5 md:px-8">
-        <Link href="/home" className="text-lg font-bold tracking-tight">{APP_NAME}</Link>
-        <p className="flex items-center gap-4 text-sm">
-          <span className="font-semibold">{user.name}</span>
-          <button onClick={signOut} className="py-1 font-semibold text-brand hover:underline">Switch user</button>
-        </p>
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 md:h-16 md:px-8">
+          <Link href="/home" className="flex items-center gap-2.5 text-lg font-bold tracking-tight whitespace-nowrap">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-brand text-white"><Icon name="gauge" /></span>
+            {/* Tablets have no room for the name beside the tabs. */}
+            <span className="md:sr-only lg:not-sr-only">{APP_NAME}</span>
+          </Link>
+          <TopTabs />
+          <button popoverTarget="user-menu" aria-label={`Account menu for ${user.name}`} className="flex items-center gap-1 rounded-full p-1 text-muted hover:bg-canvas hover:text-ink">
+            <span aria-hidden className="flex size-9 items-center justify-center rounded-full bg-brand-soft font-bold text-brand">{user.name[0]}</span>
+            <Icon name="chevron" className="size-4" />
+          </button>
+          <div id="user-menu" popover="auto" className="fixed inset-auto top-15 right-4 w-56 rounded-2xl border border-line bg-white p-2 text-ink shadow-lg md:top-17 md:right-8 min-[80rem]:right-[calc((100vw-80rem)/2+2rem)]">
+            <p className="border-b border-line px-3 pt-1 pb-3">
+              <span className="block text-sm text-muted">Signed in as</span>
+              <span className="font-semibold">{user.name}</span>
+            </p>
+            <button onClick={signOut} className="mt-2 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold hover:bg-canvas">
+              <Icon name="swap" className="size-[18px] text-muted" />Switch user
+            </button>
+          </div>
+        </div>
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
-      {/* An open chat places its own, so it never covers the question box. */}
-      {!pathname.startsWith("/chat/") && <AskAiButton className="fixed right-4 bottom-4 md:right-8 md:bottom-6" />}
+      <main className="relative min-h-0 flex-1 overflow-y-auto">{children}</main>
+      {/* The Chats tab has its own question box. */}
+      {!pathname.startsWith("/chat") && pathname !== "/home/chats" && (
+        <Link href="/chat" className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 rounded-full bg-brand px-5 py-3 font-semibold text-white shadow-lg ring-2 ring-white hover:bg-[#1a3798] md:right-8 md:bottom-6">
+          <span aria-hidden>✦ </span>Ask AI
+        </Link>
+      )}
+      <BottomTabs />
     </div>
   );
 }

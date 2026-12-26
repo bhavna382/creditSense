@@ -1,6 +1,6 @@
 import { isOpen, toMark, type Table } from "./analysis";
-import { formatDate, formatLender, formatPercent, formatRupees, plural } from "./format";
-import type { Account, Enquiry } from "./report";
+import { formatDate, formatPercent, formatRupees, plural } from "./format";
+import type { Account } from "./report";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -40,11 +40,6 @@ export function historyTable({ history }: Account): Table {
     ]),
   };
 }
-
-export const enquiryTable = (enquiries: Enquiry[]): Table => ({
-  columns: [{ label: "Lender" }, { label: "Applied for" }, { label: "Date", right: true }, { label: "Amount", right: true }],
-  rows: enquiries.map((enquiry) => [formatLender(enquiry.lender), enquiry.purpose, formatDate(enquiry.date), formatRupees(enquiry.amount)]),
-});
 
 /** Open accounts first, then the most recently opened. */
 export const sortAccounts = (accounts: Account[]) =>

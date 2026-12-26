@@ -7,7 +7,7 @@ const BAND_COLOURS = ["bg-critical text-white", "bg-serious", "bg-warning", "bg-
 function MarkedList({ title, mark, colour, items }: { title: string; mark: string; colour: string; items: string[] }) {
   return (
     <div>
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h3 className="subheading">{title}</h3>
       <ul className="mt-2 space-y-2">
         {items.map((item) => (
           <li key={item} className="flex gap-3"><span aria-hidden className={`font-bold ${colour}`}>{mark}</span>{item}</li>
@@ -42,7 +42,7 @@ export function Basics() {
         <dl className="grid gap-x-12 gap-y-6 md:grid-cols-2">
           {FACTORS.map(({ title, detail }) => (
             <div key={title} className="border-l-4 border-brand pl-4">
-              <dt className="text-lg font-semibold">{title}</dt>
+              <dt className="subheading">{title}</dt>
               <dd>{detail}</dd>
             </div>
           ))}
@@ -55,7 +55,7 @@ export function Basics() {
             <li key={title} className="relative flex gap-5 pb-7 last:pb-0">
               {index < FIRST_STEPS.length - 1 && <span aria-hidden className="absolute top-9 bottom-0 left-[1.0625rem] w-0.5 bg-line" />}
               <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand font-semibold text-white">{index + 1}</span>
-              <span><span className="block pt-1 text-lg font-semibold">{title}</span>{detail}</span>
+              <span><span className="block pt-1 subheading">{title}</span>{detail}</span>
             </li>
           ))}
         </ol>

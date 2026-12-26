@@ -11,6 +11,8 @@ export type Finding = {
   level?: Level;
   stats: { value: string; label: string }[];
   lines: string[];
+  /** The line that says what to do. It is also in `lines`, and the report shows it on its own. */
+  advice?: string;
   table?: Table;
 };
 export type Analysis = { summary: string; findings: Finding[] };
@@ -114,7 +116,9 @@ function checkPayments({ accounts, date }: CreditReport): Finding {
   if (late.some(({ code }) => isSerious(code))) lines.push(`At least one payment was ${LIMITS.seriousLateDays} or more days late.`);
 
   const needsFix = overdue.length > 0 || unpaid.length > 0 || recent.length > 0 || late.some(({ code }) => isSerious(code));
-  lines.push(needsFix ? "Late and missed payments can lower your score. Clear anything overdue first, then keep every payment on time." : "Paying on time every month is what keeps this healthy.");
+  const advice = needsFix ? "Clear anything overdue first, then keep every payment on time." : "Paying on time every month is what keeps this healthy.";
+  if (needsFix) lines.push("Late and missed payments can lower your score.");
+  lines.push(advice);
 
   if (missing) lines.push(`Lenders didn't report ${plural(missing, "month")}, so we can't say whether ${missing === 1 ? "it was" : "they were"} on time.`);
   if (unclear) lines.push(`${plural(unclear, "month")} ${unclear === 1 ? "has" : "have"} a status without exact days, so we haven't counted ${unclear === 1 ? "it" : "them"} as late or on time.`);
@@ -127,6 +131,7 @@ function checkPayments({ accounts, date }: CreditReport): Finding {
       { value: String(recent.length), label: `late in the last ${LIMITS.recentLateMonths} months` },
     ],
     lines,
+    advice,
     table: paymentTable(accounts, date.slice(0, 7)),
   };
 }
@@ -155,6 +160,7 @@ function checkUtilisation({ accounts }: CreditReport): Finding {
 
   const used = `You're using ${formatRupees(balance)} of your ${formatRupees(limit)} total limit, which is ${formatPercent(percent)}.`;
   const lines = [cards.length > 1 ? `${used} Your ${describe(highest.card)} is the highest, at ${formatPercent(highest.percent)}.` : used];
+  let advice: string | undefined;
   const guideline = `A common guideline is to stay below ${LIMITS.utilisationGood}%`;
 
   if (level === "Good") {
@@ -163,10 +169,8 @@ function checkUtilisation({ accounts }: CreditReport): Finding {
     const overall = percent > LIMITS.utilisationGood;
     const target = Math.floor(((overall ? limit : highest.limit) * LIMITS.utilisationGood) / 100);
     const toPay = (overall ? balance : highest.card.balance) - target;
-    lines.push(
-      "High use can make lenders think you depend heavily on credit.",
-      `${guideline}, which is ${formatRupees(target)} ${overall ? "for you" : "on that card"}. Paying ${formatRupees(toPay)} would get you there.`,
-    );
+    advice = `${guideline}, which is ${formatRupees(target)} ${overall ? "for you" : "on that card"}. Paying ${formatRupees(toPay)} would get you there.`;
+    lines.push("High use can make lenders think you depend heavily on credit.", advice);
   }
 
   const payCell = (used: number, max: number) => (payToReachTarget(used, max) > 0 ? `Pay ${formatRupees(payToReachTarget(used, max))}` : "Already there");
@@ -178,6 +182,7 @@ function checkUtilisation({ accounts }: CreditReport): Finding {
       ...(percent > LIMITS.utilisationGood ? [{ value: formatRupees(payToReachTarget(balance, limit)), label: `to pay to reach ${LIMITS.utilisationGood}%` }] : []),
     ],
     lines: [...lines, ...noLimitLine],
+    advice,
     table: {
       columns: [{ label: "Card" }, { label: "Used", right: true }, { label: "Limit", right: true }, { label: "Usage" }, { label: `To reach ${LIMITS.utilisationGood}%`, right: true }],
       rows: cards.map((item) => [describe(item.card), formatRupees(item.card.balance), formatRupees(item.limit), { percent: item.percent }, payCell(item.card.balance, item.limit)]),
@@ -196,6 +201,7 @@ function checkAge({ accounts, date }: CreditReport): Finding {
   const months = monthsBetween(oldest.opened, date);
   const good = months >= LIMITS.goodAgeMonths;
   const oldestCard = byAge.find((account) => account.isCard && isOpen(account));
+  const advice = oldestCard && `Try to keep your ${describe(oldestCard)} open. Closing an old card can shorten your history and raise your utilisation.`;
   return {
     factor,
     level: good ? "Good" : "Watch",
@@ -203,8 +209,9 @@ function checkAge({ accounts, date }: CreditReport): Finding {
     lines: [
       `Your oldest account is your ${describe(oldest)}${isOpen(oldest) ? "" : ", now closed"}.`,
       good ? "A longer history helps lenders see that you can manage credit over time." : "This is still a short history. It improves by itself as your accounts get older.",
-      ...(oldestCard ? [`Try to keep your ${describe(oldestCard)} open. Closing an old card can shorten your history and raise your utilisation.`] : []),
+      ...(advice ? [advice] : []),
     ],
+    advice,
     table: {
       columns: [{ label: "Account" }, { label: "Opened", right: true }, { label: "Age", right: true }, { label: "Status", right: true }],
       rows: byAge.map((account) => [describe(account), formatDate(account.opened), formatAge(monthsBetween(account.opened, date)), isOpen(account) ? "Open" : "Closed"]),
@@ -216,6 +223,7 @@ function checkAge({ accounts, date }: CreditReport): Finding {
 function checkEnquiries({ enquiries, date }: CreditReport): Finding {
   const recent = enquiries.filter((enquiry) => monthsBetween(enquiry.date, date) < LIMITS.enquiryMonths);
   const many = recent.length >= LIMITS.watchEnquiries;
+  const advice = many ? "Try not to apply for new credit for a few months." : "Apply only when you need credit, and avoid several applications close together.";
   return {
     factor: "Credit enquiries",
     level: many ? "Watch" : "Good",
@@ -223,13 +231,16 @@ function checkEnquiries({ enquiries, date }: CreditReport): Finding {
     lines: [
       "Lenders check your report when you apply for credit.",
       many
-        ? "One enquiry has only a small effect, but applying often in a short time can lower your score. Try not to apply for new credit for a few months."
-        : "This is a low number. Apply only when you need credit, and avoid several applications close together.",
+        ? "One enquiry has only a small effect, but applying often in a short time can lower your score."
+        : "This is a low number.",
+      advice,
     ],
-    table: recent.length
+    advice,
+    // Every enquiry, not only the recent ones, so the report needs no second list.
+    table: enquiries.length
       ? {
           columns: [{ label: "Lender" }, { label: "Applied for" }, { label: "Date", right: true }, { label: "Amount", right: true }],
-          rows: recent.map((enquiry) => [formatLender(enquiry.lender), enquiry.purpose, formatDate(enquiry.date), formatRupees(enquiry.amount)]),
+          rows: enquiries.map((enquiry) => [formatLender(enquiry.lender), enquiry.purpose, formatDate(enquiry.date), formatRupees(enquiry.amount)]),
         }
       : undefined,
   };

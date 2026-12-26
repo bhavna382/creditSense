@@ -29,7 +29,7 @@ const SCORES: Option[] = [
 function Question({ title, hint, options, value, onChange }: { title: string; hint?: string; options: { label: string; value: number | string }[]; value?: number | string; onChange: (value: never) => void }) {
   return (
     <fieldset>
-      <legend className="text-lg font-semibold">{title}</legend>
+      <legend className="subheading">{title}</legend>
       {hint && <p className="text-muted">{hint}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map((option) => (

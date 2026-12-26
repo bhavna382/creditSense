@@ -5,7 +5,7 @@ export const LINK = "font-semibold text-brand underline underline-offset-4";
 export function Section({ title, band, children }: { title: string; band?: boolean; children: React.ReactNode }) {
   return (
     <section className={`${EDGE} py-8 ${band ? "bg-canvas" : ""}`}>
-      <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
+      <h2 className="heading">{title}</h2>
       <div className="mt-4 space-y-5">{children}</div>
     </section>
   );
@@ -13,7 +13,7 @@ export function Section({ title, band, children }: { title: string; band?: boole
 
 export const PageTitle = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <header className={`${EDGE} bg-brand-soft py-8`}>
-    <h1 className="text-3xl font-bold tracking-tight text-balance md:text-4xl">{title}</h1>
+    <h1 className="page-title">{title}</h1>
     <p className="mt-3 text-lg">{children}</p>
   </header>
 );

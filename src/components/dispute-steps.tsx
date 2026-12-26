@@ -112,7 +112,7 @@ export function EmailLender({ dispute }: { dispute: Dispute }) {
   return (
     <>
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Email {dispute.lender} (optional)</h2>
+        <h2 className="heading">Email {dispute.lender} (optional)</h2>
         <p className="mt-4">CIBIL can only change what the lender confirms, so it can help to write to {dispute.lender} as well. Tell us what is correct and we will draft it with the details from your report and the proof you ticked.</p>
         <button aria-expanded={open} onClick={() => setOpen(!open)} className={`mt-5 ${open ? `bg-white ${SECONDARY}` : PRIMARY}`}>{label}</button>
       </div>

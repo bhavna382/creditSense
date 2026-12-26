@@ -28,7 +28,7 @@ export function NoReport() {
 
   return (
     <section className="rounded-2xl border border-line bg-white p-6 md:p-8">
-      <h2 className="text-2xl font-bold tracking-tight">See your credit score</h2>
+      <h2 className="heading">See your credit score</h2>
       <p className="mt-2 text-muted">Fetch your credit report, and your score, loans and next step will show here.</p>
       <button disabled={status === "loading"} onClick={() => setAsking(true)} className={`mt-5 ${PRIMARY}`}>
         {status === "loading" ? "Fetching your report…" : "Fetch my report"}

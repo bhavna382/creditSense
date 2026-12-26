@@ -1,4 +1,4 @@
-import { ISSUES, nameOf, type Flag, type Issue } from "./actions";
+import { nameOf, type Flag, type Issue } from "./actions";
 import { formatDate, formatLender, formatMonth, formatRupees, joinWords, plural } from "./format";
 import { isLate } from "./analysis";
 import { addDays, daysUntil } from "./reminder";
