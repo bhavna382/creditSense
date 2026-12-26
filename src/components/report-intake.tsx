@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { DemoUserId } from "@/lib/demo-users";
 import { formatDate, plural } from "@/lib/format";
+import { addDays } from "@/lib/reminder";
 import type { CreditReport } from "@/lib/report";
+import { requestReport } from "@/lib/request-report";
 import { startChat } from "@/lib/start";
-import { addReport, giveConsent, type Chat, type SavedReport } from "@/lib/store";
+import { addReport, giveConsent, latestReport, useSession, type Chat, type SavedReport } from "@/lib/store";
 import { ActionCard } from "./action-card";
 import { AnalysisView } from "./analysis-view";
 import { NextSteps } from "./next-steps";
@@ -14,22 +16,9 @@ import { NextSteps } from "./next-steps";
 const CONSENT = [
   ["What we fetch", "The score, accounts, payment history and enquiries."],
   ["What we use it for", "Explaining your report and suggesting what to fix."],
-  ["What we leave out", "PAN, address, phone, email and date of birth never reach this browser."],
+  ["What we leave out", "Your address, email and date of birth never reach this browser. We only get the last four characters of your PAN and phone number."],
   ["Where it is kept", "Only in this browser."],
 ];
-
-/** Long enough to see what is happening, since the demo report arrives instantly. */
-const MIN_WAIT_MS = 1500;
-
-async function requestReport(userId: DemoUserId): Promise<CreditReport> {
-  const [response] = await Promise.all([
-    fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId, consent: true }) }),
-    new Promise((resolve) => setTimeout(resolve, MIN_WAIT_MS)),
-  ]);
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.error);
-  return body;
-}
 
 function describe({ score, date, accounts, enquiries }: CreditReport): string {
   if (score === null) {
@@ -41,12 +30,13 @@ function describe({ score, date, accounts, enquiries }: CreditReport): string {
 
 export function ReportIntake({ chat, report }: { chat: Chat; report?: SavedReport }) {
   const router = useRouter();
+  const latest = latestReport(useSession()?.reports ?? []);
   const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
 
   async function fetchReport() {
     setStatus("loading");
     try {
-      const data = await requestReport(chat.userId);
+      const data = await requestReport(chat.userId, latest && addDays(latest.data.date, -1)); // Never older than the one they already have.
       addReport(chat.id, data, [{ role: "assistant", text: describe(data) }]);
     } catch (error) {
       console.error("Fetching the report failed", error);
@@ -67,7 +57,15 @@ export function ReportIntake({ chat, report }: { chat: Chat; report?: SavedRepor
     ) : (
       <>
         <AnalysisView report={report.data} />
-        <NextSteps report={report} />
+        {report.id === latest?.id ? (
+          <NextSteps report={report} />
+        ) : (
+          <section className="rounded-2xl border border-line bg-white p-5">
+            <h2 className="text-lg font-semibold">You&apos;ve fetched your report again since this chat</h2>
+            <p className="mt-1 text-muted">Your next steps now come from the latest one, so you don&apos;t act on old numbers.</p>
+            <Link href="/home" className="mt-3 inline-block font-semibold text-brand hover:underline">See your next step on Home →</Link>
+          </section>
+        )}
       </>
     );
   }

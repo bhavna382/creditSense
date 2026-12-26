@@ -95,9 +95,9 @@ export function PaymentCalendar({ dates, disputes }: { dates: PaymentDate[]; dis
     <section aria-labelledby="payments" className="rounded-2xl border border-line bg-white p-5 md:p-6">
       <h2 id="payments" className="text-xl font-semibold">Upcoming dates</h2>
       {dates.length === 0 && (
-        <p className="mt-1 text-muted">No dates yet. In your report chat, open &quot;Get payment reminders&quot; and pick a due date. It will be marked here.</p>
+        <p className="mt-1 text-muted">No dates yet. Open the Loans and cards tab, choose &quot;Set reminder&quot; and pick a due date. It will be marked here.</p>
       )}
-      <div className="mt-5 grid gap-8 xl:grid-cols-[3fr_2fr]">
+      <div className="mt-5 space-y-5">
         <Month dates={dates} deadlines={deadlines} today={today} />
         {upcoming.length + deadlines.length > 0 && (
           <ul className="divide-y divide-line">

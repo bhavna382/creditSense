@@ -3,6 +3,7 @@ import { cibilResponse, type CibilAccount } from "./schema";
 
 // Codes: see R15 in my research notes. Only the ones our demo data uses.
 const CARD = "10";
+const PAN = "01";
 const LOAN_TYPES: Record<string, string> = {
   "01": "Auto Loan",
   "02": "Housing Loan",
@@ -26,6 +27,9 @@ const toOptionalDate = (value?: string) => (value ? toDate(value) : null);
 
 /** The bureau sends -1 when it has no value. */
 const toOptionalAmount = (value?: number) => (value === undefined || value < 0 ? null : value);
+
+/** "9800000020" → "••••••0020" */
+export const mask = (value?: string) => (value && value.length > 4 ? "•".repeat(value.length - 4) + value.slice(-4) : null);
 
 /** "00786" → 786. "-1" means there isn't enough history to score. */
 export function toScore(raw: string): number | null {
@@ -84,6 +88,7 @@ export function toCreditReport(response: unknown): CreditReport {
 
   return {
     name: consumer.names[0].name,
+    profile: { phone: mask(consumer.telephones[0]?.telephoneNumber), pan: mask(consumer.ids.find(({ idType }) => idType === PAN)?.idNumber) },
     controlNumber: String(consumer.tuefHeader.enquiryControlNumber),
     date: toDate(consumer.tuefHeader.dateProcessed),
     score: toScore(consumer.scores[0].score),

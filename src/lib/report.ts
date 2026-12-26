@@ -31,6 +31,8 @@ export type Enquiry = { lender: string; date: string; purpose: string; amount: n
 /** Our own format. Nothing outside src/server/bureau knows what CIBIL's looks like. */
 export type CreditReport = {
   name: string;
+  /** Hidden except for the last four characters. Missing on reports saved before we showed it. */
+  profile?: { phone: string | null; pan: string | null };
   controlNumber: string;
   /** All dates are YYYY-MM-DD and all amounts are rupees. */
   date: string;

@@ -1,36 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { getActions, MAX_CARDS, type ActionId } from "@/lib/actions";
-import { describeDispute } from "@/lib/disputes";
-import { openDispute, setDone, useSession, type SavedReport } from "@/lib/store";
+import { doneKeys, MAX_CARDS } from "@/lib/actions";
+import { setDone, type SavedReport } from "@/lib/store";
 import { ActionCard } from "./action-card";
-import { ActionDialog } from "./action-dialog";
 import { ErrorCheck } from "./error-check";
+import { useActions } from "./use-actions";
 
 function ActionList({ report }: { report: SavedReport }) {
-  const [openId, setOpenId] = useState<ActionId | null>(null);
   const [showAll, setShowAll] = useState(false);
-  const router = useRouter();
-  const disputes = useSession()?.disputes ?? [];
-
-  /** Disputes have their own page. Every other action opens here. */
-  function open(id: ActionId) {
-    if (id !== "dispute") return setOpenId(id);
-    const ids = report.flags!.map((flag) => openDispute(report.id, describeDispute(report.data, flag)));
-    router.push(ids.length === 1 ? `/disputes/${ids[0]}` : "/disputes");
-  }
-
-  const isResolved = (facts: ReturnType<typeof describeDispute>) =>
-    disputes.some((item) => item.reportId === report.id && item.account === facts.account && item.issue === facts.issue && item.result);
-
-  const actions = getActions(report.data, report.flags);
-  const isDone = ({ id }: { id: ActionId }) =>
-    id === "dispute" ? report.flags!.every((flag) => isResolved(describeDispute(report.data, flag))) : Boolean(report.done?.includes(id));
-  const todo = actions.filter((action) => !isDone(action));
-  const done = actions.filter(isDone);
-  const opened = actions.find(({ id }) => id === openId);
+  const { todo, done, open, dialog } = useActions(report);
   const hidden = todo.length - MAX_CARDS;
 
   return (
@@ -48,17 +27,20 @@ function ActionList({ report }: { report: SavedReport }) {
       )}
       {done.length > 0 && (
         <ul aria-label="Done" className="divide-y divide-line rounded-2xl border border-line bg-white px-5 py-1">
-          {done.map(({ id, title }) => (
-            <li key={id} className="flex justify-between gap-4 py-2">
-              <span><span aria-hidden className="mr-2 text-green-800">✓</span>{title}<span className="text-muted">, done</span></span>
-              <button onClick={() => (id === "dispute" ? open(id) : setDone(report.id, id, false))} className="font-semibold text-brand hover:underline">
-                {id === "dispute" ? "Open" : "Undo"}
+          {done.map((action) => (
+            <li key={action.id} className="flex justify-between gap-4 py-2">
+              <span><span aria-hidden className="mr-2 text-green-800">✓</span>{action.title}<span className="text-muted">, done</span></span>
+              <button
+                onClick={() => (action.id === "dispute" ? open("dispute") : setDone(report.id, [action.id, ...doneKeys(action)], false))}
+                className="font-semibold text-brand hover:underline"
+              >
+                {action.id === "dispute" ? "Open" : "Undo"}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {opened && <ActionDialog key={opened.id} action={opened} onDone={() => setDone(report.id, opened.id, true)} onClose={() => setOpenId(null)} />}
+      {dialog}
     </section>
   );
 }

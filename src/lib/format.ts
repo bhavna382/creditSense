@@ -4,6 +4,13 @@ export const formatDate = (iso: string) =>
 /** "2026-11" → "Nov 2026" */
 export const formatMonth = (month: string) => formatDate(`${month}-01`).replace(/^\d+ /, "");
 
+/** "Today, 3:10 pm" or "20 Dec, 3:10 pm" */
+export function formatWhen(iso: string, now = new Date()): string {
+  const at = new Date(iso);
+  const time = at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  return `${at.toDateString() === now.toDateString() ? "Today" : at.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${time}`;
+}
+
 export const formatRupees = (amount: number) => `₹${Math.round(amount).toLocaleString("en-IN")}`;
 
 export const formatPercent = (percent: number) => `${Number(percent.toFixed(1))}%`;
@@ -15,7 +22,7 @@ export const joinWords = (words: string[]) =>
 
 const ACRONYMS = new Set(["HDFC", "ICICI", "SBI", "IDFC", "IDBI", "RBL", "HSBC"]);
 
-/** "HDFC BANK LTD" → "HDFC Bank" */
+/** "HDFC BANK LTD" → "HDFC Bank". Also used for people's names. */
 export const formatLender = (name: string) =>
   name
     .replace(/ LTD$/, "")

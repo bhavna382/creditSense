@@ -4,7 +4,7 @@ import type { Account, CreditReport } from "./report";
 export type Level = "Fix" | "Watch" | "Good" | "Not applicable";
 export type PaymentMark = { status: "on time" | "late" | "unclear" | "not reported"; text: string };
 export type Cell = string | { percent: number } | PaymentMark;
-export type Table = { columns: { label: string; right?: boolean }[]; rows: Cell[][]; total?: Cell[] };
+export type Table = { columns: { label: string; right?: boolean; /** Holds payment marks, so it is narrow and centred. */ marks?: boolean }[]; rows: Cell[][]; total?: Cell[] };
 export type Finding = {
   factor: string;
   /** Missing when the section is only for information. */
@@ -63,7 +63,7 @@ const isNumber = (code: string) => /^\d{3}$/.test(code);
 const isSerious = (code: string) => SERIOUS_CODES.includes(code) || (isNumber(code) && Number(code) >= LIMITS.seriousLateDays);
 export const isLate = (code: string) => code === "SMA" || isSerious(code) || (isNumber(code) && Number(code) > 0);
 
-function toMark(code = "XXX"): PaymentMark {
+export function toMark(code = "XXX"): PaymentMark {
   if (isLate(code)) return { status: "late", text: isNumber(code) ? String(Number(code)) : code };
   if (code === "000") return { status: "on time", text: "✓" };
   return code === "XXX" ? { status: "not reported", text: "–" } : { status: "unclear", text: "?" };
@@ -77,7 +77,7 @@ function paymentTable(accounts: Account[], reportMonth: string): Table {
   );
   const shown = accounts.filter((account) => account.overdue > 0 || account.history.some((item) => months.includes(item.month)));
   return {
-    columns: [{ label: "Account" }, ...months.map((item) => ({ label: formatMonth(item).slice(0, 3) })), { label: "Overdue now", right: true }],
+    columns: [{ label: "Account" }, ...months.map((item) => ({ label: formatMonth(item).slice(0, 3), marks: true })), { label: "Overdue now", right: true }],
     rows: shown.map((account) => [
       describe(account),
       ...months.map((item) => toMark(account.history.find((entry) => entry.month === item)?.code)),

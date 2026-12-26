@@ -35,12 +35,10 @@ function CellContent({ cell }: { cell: Cell }) {
   );
 }
 
-const isMark = (cell: Cell) => typeof cell === "object" && "status" in cell;
-
 export function DataTable({ caption, table: { columns, rows, total } }: { caption: string; table: Table }) {
-  const cellClass = (index: number, cell?: Cell) =>
-    `${cell && isMark(cell) ? "px-0.5" : "px-3"} py-2 ${columns[index].right ? "text-right whitespace-nowrap" : ""} ${index === 0 ? "sticky left-0 min-w-36 bg-white pl-0" : ""}`;
-  const legend = rows.some((row) => row.some(isMark));
+  const cellClass = (index: number) =>
+    `${columns[index].marks ? "w-[7%] min-w-9 px-0.5 text-center" : "px-3"} py-2 ${columns[index].right ? "text-right whitespace-nowrap" : ""} ${index === 0 ? "sticky left-0 min-w-36 bg-white pl-0" : ""}`;
+  const legend = columns.some(({ marks }) => marks);
 
   return (
     <>
@@ -49,7 +47,7 @@ export function DataTable({ caption, table: { columns, rows, total } }: { captio
           <thead className="border-b-2 border-line text-sm text-muted">
             <tr>
               {columns.map(({ label }, index) => (
-                <th key={label} scope="col" className={`${cellClass(index, rows[0]?.[index])} font-medium ${rows[0] && isMark(rows[0][index]) ? "text-center" : ""}`}>
+                <th key={label} scope="col" className={`${cellClass(index)} font-medium`}>
                   {label}
                 </th>
               ))}
@@ -59,7 +57,7 @@ export function DataTable({ caption, table: { columns, rows, total } }: { captio
             {rows.map((row, rowIndex) => (
               <tr key={rowIndex}>
                 {row.map((cell, index) => (
-                  <td key={index} className={cellClass(index, cell)}>
+                  <td key={index} className={cellClass(index)}>
                     <CellContent cell={cell} />
                   </td>
                 ))}
@@ -70,7 +68,7 @@ export function DataTable({ caption, table: { columns, rows, total } }: { captio
             <tfoot className="border-t-2 border-line font-semibold">
               <tr>
                 {total.map((cell, index) => (
-                  <td key={index} className={cellClass(index, cell)}>
+                  <td key={index} className={cellClass(index)}>
                     <CellContent cell={cell} />
                   </td>
                 ))}

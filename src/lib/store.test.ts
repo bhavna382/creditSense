@@ -88,10 +88,10 @@ test("flagged errors and finished actions survive a refresh", async () => {
   const { id } = store.getState().reports[0];
   expect(store.getState().reports[0].flags).toBeUndefined();
   store.setFlags(id, [{ accountId: "T001", issue: "balance" }]);
-  store.setDone(id, "overdue", true);
-  store.setDone(id, "overdue", true);
-  store.setDone(id, "autopay", true);
-  store.setDone(id, "autopay", false);
+  store.setDone(id, ["overdue"], true);
+  store.setDone(id, ["overdue"], true);
+  store.setDone(id, ["autopay"], true);
+  store.setDone(id, ["autopay"], false);
   store = await refresh();
   expect(store.getState().reports[0]).toMatchObject({ flags: [{ accountId: "T001", issue: "balance" }], done: ["overdue"] });
   store.setFlags(id);
@@ -127,17 +127,72 @@ test("a dispute is opened once, survives a refresh, and can be reopened in a new
   let store = await refresh();
   store.signIn("ananya");
   const facts = { account: "Loan (1)", lender: "Bank", issue: "balance" as const, reportDate: "2026-12-25", name: "A", facts: [] };
-  const id = store.openDispute("r1", facts);
-  expect(store.openDispute("r2", facts)).toBe(id);
-  expect(store.openDispute("r1", { ...facts, issue: "status" })).not.toBe(id);
+  const id = store.openDispute(facts);
+  expect(store.openDispute({ ...facts, reportDate: "2027-02-10" })).toBe(id);
+  expect(store.openDispute({ ...facts, issue: "status" })).not.toBe(id);
   store.changeDispute(id, { raisedOn: "2026-12-26", reference: "77" });
   store = await refresh();
   expect(store.sessionOf(store.getState())!.disputes.find((item) => item.id === id)).toMatchObject({ raisedOn: "2026-12-26", reference: "77", proof: [] });
   store.changeDispute(id, { result: "corrected" });
-  expect(store.openDispute("r1", facts)).toBe(id);
-  expect(store.openDispute("r2", facts)).not.toBe(id);
+  expect(store.openDispute(facts)).toBe(id);
+  expect(store.openDispute({ ...facts, reportDate: "2027-02-10" })).not.toBe(id);
   store.deleteDispute(id);
   expect(store.getState().disputes).toHaveLength(2);
   store.signIn("rahul");
   expect(store.sessionOf(store.getState())!.disputes).toEqual([]);
+});
+
+/** Real demo reports, because carrying answers over depends on their accounts. */
+async function ananyaWithReport() {
+  const { fetchReport } = await import("@/server/bureau/client");
+  const [first, later] = [await fetchReport("ananya"), await fetchReport("ananya", "2026-12-25")];
+  const store = await refresh();
+  store.signIn("ananya");
+  store.addReport(store.createChat("report", "Report", []), first, []);
+  const session = () => store.sessionOf(store.getState())!;
+  return { store, first, later, session, latest: () => store.latestReport(session().reports)! };
+}
+
+test("a newer report keeps flagged accounts and habits, but not payments marked as done", async () => {
+  const { store, later, session, latest } = await ananyaWithReport();
+  store.setFlags(latest().id, [{ accountId: "T004", issue: "unknown" }]);
+  store.setDone(latest().id, ["overdue"], true);
+  store.setDone(latest().id, ["autopay:Bank loan (1)", "reminders"], true);
+  store.refreshReport("ananya", later);
+  expect(session().reports).toHaveLength(2);
+  expect(latest()).toMatchObject({ data: { score: 668 }, flags: [{ accountId: "T004", issue: "unknown" }], done: ["autopay:Bank loan (1)", "reminders"] });
+});
+
+test("a corrected problem is not carried over, and nothing flagged means asking again", async () => {
+  const { describeDispute } = await import("./disputes");
+  const { store, first, later, latest } = await ananyaWithReport();
+  const flag = { accountId: "T001", issue: "balance" as const };
+  store.setFlags(latest().id, [flag]);
+  store.changeDispute(store.openDispute(describeDispute(first, flag)), { result: "corrected" });
+  store.refreshReport("ananya", later);
+  expect(latest().data.score).toBe(668);
+  expect(latest().flags).toBeUndefined();
+});
+
+test("fetching the same report again keeps every answer", async () => {
+  const { store, first, latest } = await ananyaWithReport();
+  store.setFlags(latest().id, []);
+  store.setDone(latest().id, ["overdue"], true);
+  const before = latest();
+  store.addReport(store.createChat("report", "Again", []), first, []);
+  expect(latest().id).not.toBe(before.id);
+  expect(latest()).toMatchObject({ flags: [], done: ["overdue"], doneAt: before.doneAt });
+});
+
+test("deleting my data leaves other users alone, and a late refresh can't bring it back", async () => {
+  const { store, later, session } = await ananyaWithReport();
+  store.saveDate({ account: "Loan (1)", kind: "due date", day: 5 });
+  store.signIn("rahul");
+  store.createChat("new", "Rahul's", []);
+  store.signIn("ananya");
+  store.deleteMyData();
+  store.refreshReport("ananya", later);
+  expect(session()).toMatchObject({ user: { id: "ananya" }, chats: [], reports: [], dates: [], disputes: [] });
+  store.signIn("rahul");
+  expect(session().chats).toHaveLength(1);
 });

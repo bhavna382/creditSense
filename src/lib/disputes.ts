@@ -17,6 +17,8 @@ export type DisputeProgress = {
   /** Only set when the user edits the draft. */
   email?: string;
   raisedOn?: string;
+  /** When the user last changed the date raised or the result. */
+  progressAt?: string;
   reference?: string;
   result?: Result;
 };
@@ -107,6 +109,13 @@ export function describeDispute({ accounts, date, name }: CreditReport, { accoun
     facts: [...facts, ["Last updated by lender", formatDate(account.reported)]].map(([label, value]) => ({ label, value })),
   };
 }
+
+/**
+ * The dispute that already covers this problem, whether it is still open or finished.
+ * If a newer report still shows something the lender said was corrected, that is a new dispute.
+ */
+export const findDispute = <T extends DisputeFacts & DisputeProgress>(disputes: T[], facts: Pick<DisputeFacts, "account" | "issue" | "reportDate">) =>
+  disputes.find((item) => item.account === facts.account && item.issue === facts.issue && !(item.result === "corrected" && facts.reportDate > item.reportDate));
 
 export type Tracker = { state: "to raise" | "waiting" | "late" | Result; label: string; deadline?: string; ombudsmanBy?: string };
 

@@ -34,7 +34,7 @@ export default function DisputePage() {
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
         <h1 className="text-xl font-semibold">This dispute isn&apos;t in this browser</h1>
         <p className="mt-2 text-muted">It may have been removed, or belong to another user or device.</p>
-        <Link href="/disputes" className="mt-4 inline-block font-semibold text-brand">See your disputes</Link>
+        <Link href="/home/disputes" className="mt-4 inline-block font-semibold text-brand">See your disputes</Link>
       </div>
     );
   }
@@ -44,14 +44,14 @@ export default function DisputePage() {
 
   function remove() {
     if (!window.confirm("Remove this dispute and its email draft from this browser? This can't be undone.")) return;
-    router.replace("/disputes");
+    router.replace("/home/disputes");
     deleteDispute(dispute!.id);
   }
 
   return (
     <div className="min-h-full bg-white leading-relaxed">
       <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3 text-sm font-semibold">
-        <Link href="/disputes" className="text-brand hover:underline">← All disputes</Link>
+        <Link href="/home/disputes" className="text-brand hover:underline">← All disputes</Link>
         <button onClick={remove} className="text-red-700 hover:underline">Remove this dispute</button>
       </div>
 

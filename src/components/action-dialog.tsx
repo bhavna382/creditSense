@@ -1,12 +1,16 @@
 "use client";
 
-import type { Action } from "@/lib/actions";
+import { doneKeys, isMarkedDone, type Action } from "@/lib/actions";
+import { setDone, type SavedReport } from "@/lib/store";
 import { CopyButton } from "./copy-button";
 import { Modal } from "./modal";
 import { ReminderForm } from "./reminder-form";
 
-export function ActionDialog({ action, onDone, onClose }: { action: Action; onDone: () => void; onClose: () => void }) {
+type Props = { report: SavedReport; action: Action; /** False hides the "Mark as done" button. */ trackable?: boolean; onClose: () => void };
+
+export function ActionDialog({ report, action, trackable = true, onClose }: Props) {
   const { id, title, value, detail, accounts, steps } = action;
+  const isDone = isMarkedDone(action, report.done);
 
   return (
     <Modal title={title} onClose={onClose}>
@@ -36,18 +40,18 @@ export function ActionDialog({ action, onDone, onClose }: { action: Action; onDo
           )}
           {id === "reminders" && <ReminderForm accounts={accounts} dateName="due date" />}
           {id === "utilisation" && <ReminderForm accounts={accounts} dateName="statement date" />}
-          <footer className="border-t border-line pt-4">
+          {trackable && <footer className="border-t border-line pt-4">
             <button
               onClick={() => {
-                onDone();
+                setDone(report.id, isDone ? [id, ...doneKeys(action)] : doneKeys(action), !isDone);
                 close();
               }}
               className="rounded-xl border border-brand px-5 py-2.5 font-semibold text-brand hover:bg-brand-soft"
             >
-              Mark as done
+              {isDone ? "Undo: not done yet" : "Mark as done"}
             </button>
             <p className="mt-2 text-sm text-muted">This tracks your progress. Your score can only change in a newer report.</p>
-          </footer>
+          </footer>}
         </>
       )}
     </Modal>

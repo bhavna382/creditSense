@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import type { ActionId, Flag } from "./actions";
+import { isHabit, nameOf, type Flag } from "./actions";
 import { DEMO_USERS, isDemoUser, type DemoUserId } from "./demo-users";
-import type { DisputeFacts, DisputeProgress } from "./disputes";
+import { describeDispute, findDispute, type DisputeFacts, type DisputeProgress } from "./disputes";
 import type { CreditReport } from "./report";
 
 export type Message = { id: string; role: "user" | "assistant"; text: string };
@@ -23,11 +23,14 @@ export type SavedReport = {
   data: CreditReport;
   /** What the user says is wrong. Empty means nothing is wrong, and missing means they haven't answered. */
   flags?: Flag[];
-  done?: ActionId[];
+  /** See `doneKeys` in actions.ts. */
+  done?: string[];
+  doneAt?: Record<string, string>;
+  fetchedAt?: string;
 };
 /** A day the user entered. It repeats monthly and isn't tied to one report, so it stays when a newer report arrives. */
-export type PaymentDate = { userId: DemoUserId; account: string; kind: "due date" | "statement date"; day: number; emi?: number | null };
-export type Dispute = { id: string; userId: DemoUserId; reportId: string; createdAt: string } & DisputeFacts & DisputeProgress;
+export type PaymentDate = { userId: DemoUserId; account: string; kind: "due date" | "statement date"; day: number; emi?: number | null; savedAt?: string };
+export type Dispute = { id: string; userId: DemoUserId; createdAt: string } & DisputeFacts & DisputeProgress;
 export type AppState = { userId: DemoUserId | null; chats: Chat[]; reports: SavedReport[]; dates: PaymentDate[]; disputes: Dispute[]; sidebarCollapsed: boolean };
 
 export const STORAGE_KEY = "credit-coach:v2";
@@ -125,11 +128,47 @@ const changeChat = (state: AppState, id: string, change: (chat: Chat) => Partial
 export const giveConsent = (chatId: string) =>
   update((current) => changeChat(current, chatId, () => ({ consentAt: new Date().toISOString() })));
 
+/** The newest by date, or the last one fetched if several share it. */
+export const latestReport = (reports: SavedReport[]) =>
+  reports.reduce<SavedReport | undefined>((best, report) => (best && best.data.date >= report.data.date ? best : report), undefined);
+
+/** Keeps the user's answers when their next report arrives, so an account they called wrong never asks for money again. */
+function carryOver(current: AppState, userId: DemoUserId, data: CreditReport): Pick<SavedReport, "flags" | "done" | "doneAt"> {
+  const mine = <T extends { userId: DemoUserId }>(items: T[]) => items.filter((item) => item.userId === userId);
+  const previous = latestReport(mine(current.reports));
+  if (!previous) return {};
+  const { flags, done, doneAt } = previous;
+  if (previous.data.date === data.date) return { flags, done, doneAt };
+
+  const kept = (flags ?? []).flatMap((flag) => {
+    const facts = describeDispute(previous.data, flag);
+    const account = data.accounts.find((item) => nameOf(item) === facts.account);
+    return account && findDispute(mine(current.disputes), facts)?.result !== "corrected" ? [{ ...flag, accountId: account.id }] : [];
+  });
+  return {
+    flags: kept.length ? kept : undefined,
+    done: done?.filter(isHabit),
+    doneAt: doneAt && Object.fromEntries(Object.entries(doneAt).filter(([key]) => isHabit(key))),
+  };
+}
+
+const newReport = (current: AppState, userId: DemoUserId, data: CreditReport): SavedReport => ({
+  id: newId(),
+  userId,
+  data,
+  fetchedAt: new Date().toISOString(),
+  ...carryOver(current, userId, data),
+});
+
+/** Saves a report fetched from Home. Does nothing if the user's data was deleted while it was on the way. */
+export const refreshReport = (userId: DemoUserId, data: CreditReport) =>
+  update((current) => (current.reports.some((report) => report.userId === userId) ? { ...current, reports: [newReport(current, userId, data), ...current.reports] } : current));
+
 /** Does nothing if the chat was deleted while its report was on the way. */
 export function addReport(chatId: string, data: CreditReport, messages: NewMessage[]) {
   const chat = getState().chats.find(({ id }) => id === chatId);
   if (!chat) return;
-  const report: SavedReport = { id: newId(), userId: chat.userId, data };
+  const report = newReport(getState(), chat.userId, data);
   update((current) => ({
     ...changeChat(current, chatId, (chat) => ({ reportId: report.id, messages: [...chat.messages, ...withIds(messages)] })),
     reports: [report, ...current.reports],
@@ -141,39 +180,54 @@ const changeReport = (id: string, change: (report: SavedReport) => Partial<Saved
 
 export const setFlags = (reportId: string, flags?: Flag[]) => changeReport(reportId, () => ({ flags }));
 
-export const setDone = (reportId: string, action: ActionId, isDone: boolean) =>
-  changeReport(reportId, ({ done = [] }) => ({ done: [...done.filter((id) => id !== action), ...(isDone ? [action] : [])] }));
+export const setDone = (reportId: string, keys: string[], isDone: boolean) =>
+  changeReport(reportId, ({ done = [], doneAt = {} }) => {
+    const others = Object.entries(doneAt).filter(([key]) => !keys.includes(key));
+    const now = new Date().toISOString();
+    return {
+      done: [...done.filter((key) => !keys.includes(key)), ...(isDone ? keys : [])],
+      doneAt: Object.fromEntries([...others, ...(isDone ? keys.map((key) => [key, now]) : [])]),
+    };
+  });
 
-const isSameDate = (a: PaymentDate, b: Omit<PaymentDate, "userId" | "day">, userId: DemoUserId | null) =>
+const isSameDate = (a: PaymentDate, b: Pick<PaymentDate, "account" | "kind">, userId: DemoUserId | null) =>
   a.userId === userId && a.account === b.account && a.kind === b.kind;
 
 /** Replaces the day saved earlier for the same account and kind. */
-export const saveDate = (date: Omit<PaymentDate, "userId">) =>
+export const saveDate = (date: Omit<PaymentDate, "userId" | "savedAt">) =>
   update((current) =>
-    current.userId ? { ...current, dates: [...current.dates.filter((item) => !isSameDate(item, date, current.userId)), { ...date, userId: current.userId }] } : current,
+    current.userId ? { ...current, dates: [...current.dates.filter((item) => !isSameDate(item, date, current.userId)), { ...date, userId: current.userId, savedAt: new Date().toISOString() }] } : current,
   );
 
 export const removeDate = (date: PaymentDate) =>
   update((current) => ({ ...current, dates: current.dates.filter((item) => !isSameDate(item, date, current.userId)) }));
 
 /** Returns the dispute's ID. Opens the existing one if the same problem is already being handled. */
-export function openDispute(reportId: string, facts: DisputeFacts): string {
+export function openDispute(facts: DisputeFacts): string {
   const { userId, disputes } = getState();
   if (!userId) throw new Error("Sign in before opening a dispute");
-  const existing = disputes.find(
-    (item) => item.userId === userId && item.account === facts.account && item.issue === facts.issue && (!item.result || item.reportId === reportId),
-  );
+  const existing = findDispute(disputes.filter((item) => item.userId === userId), facts);
   if (existing) return existing.id;
-  const dispute: Dispute = { ...facts, id: newId(), userId, reportId, createdAt: new Date().toISOString(), proof: [], correction: "" };
+  const dispute: Dispute = { ...facts, id: newId(), userId, createdAt: new Date().toISOString(), proof: [], correction: "" };
   update((current) => ({ ...current, disputes: [dispute, ...current.disputes] }));
   return dispute.id;
 }
 
 export const changeDispute = (id: string, change: Partial<DisputeProgress>) =>
-  update((current) => ({ ...current, disputes: current.disputes.map((item) => (item.id === id ? { ...item, ...change } : item)) }));
+  update((current) => {
+    const stamp = "raisedOn" in change || "result" in change ? { progressAt: new Date().toISOString() } : {};
+    return { ...current, disputes: current.disputes.map((item) => (item.id === id ? { ...item, ...change, ...stamp } : item)) };
+  });
 
 export const deleteDispute = (id: string) =>
   update((current) => ({ ...current, disputes: current.disputes.filter((item) => item.id !== id) }));
+
+/** Removes everything saved for the signed-in user. They stay signed in. */
+export const deleteMyData = () =>
+  update((current) => {
+    const others = <T extends { userId: DemoUserId }>(items: T[]) => items.filter((item) => item.userId !== current.userId);
+    return { ...current, chats: others(current.chats), reports: others(current.reports), dates: others(current.dates), disputes: others(current.disputes) };
+  });
 
 /** Our own reference, only for use inside this app. CIBIL gives the official one. */
 export const disputeCode = (id: string) => `CC-${id.slice(0, 6).toUpperCase()}`;

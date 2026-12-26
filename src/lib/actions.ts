@@ -22,6 +22,12 @@ export type Action = {
   steps: string[];
 };
 
+/** What gets saved when an action is done. Autopay is saved per account, because each one is set up separately. */
+export const doneKeys = ({ id, accounts }: Action): string[] => (id === "autopay" ? accounts.map(({ name }) => `autopay:${name}`) : [id]);
+export const isMarkedDone = (action: Action, done: string[] = []) => done.includes(action.id) || doneKeys(action).every((key) => done.includes(key));
+/** These don't depend on what a report says, so they stay done when a newer one arrives. */
+export const isHabit = (key: string) => key === "reminders" || key.startsWith("autopay");
+
 /** P1 */
 export const MAX_CARDS = 3;
 
@@ -79,7 +85,7 @@ function utilisationAction(cards: Account[]): Action {
 }
 
 /** R19 */
-function autopayAction(accounts: Account[]): Action {
+export function autopayAction(accounts: Account[]): Action {
   const [hasLoan, hasCard] = [accounts.some(({ isCard }) => !isCard), accounts.some(({ isCard }) => isCard)];
   return {
     id: "autopay",
@@ -96,7 +102,7 @@ function autopayAction(accounts: Account[]): Action {
   };
 }
 
-const reminderAction = (accounts: Account[]): Action => ({
+export const reminderAction = (accounts: Account[]): Action => ({
   id: "reminders",
   title: "Get payment reminders",
   detail: "Add a monthly reminder to Google Calendar, a few days before each due date.",

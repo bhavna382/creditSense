@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { POST } from "@/app/api/report/route";
 import { fetchReport } from "./client";
-import { toCreditReport, toDate, toHistory, toScore } from "./mapper";
+import { mask, toCreditReport, toDate, toHistory, toScore } from "./mapper";
 import ananya from "./mock/ananya.json";
 
 const total = (values: (number | null)[]) => values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
@@ -104,4 +104,9 @@ test("the API gives a clear message when a report can't be read", async () => {
   scores[0].score = original;
   expect(response.status).toBe(502);
   expect((await response.json()).error).toContain("stopped instead of guessing");
+});
+
+test("the profile shows only the last four characters", async () => {
+  expect((await fetchReport("ananya")).profile).toEqual({ phone: "••••••0020", pan: "••••••678K" });
+  expect([mask("1234"), mask(""), mask()]).toEqual([null, null, null]);
 });

@@ -7,16 +7,16 @@ import { APP_NAME } from "@/lib/config";
 import { deleteChat, setSidebarCollapsed, signOut, useAppState, useSession } from "@/lib/store";
 
 const PAGES = [
-  { href: "/chat", label: "Chat" },
-  { href: "/home", label: "Home" },
+  { href: "/home", label: "Home", paths: ["/home", "/disputes"] },
+  { href: "/chat", label: "Chat", paths: ["/chat"] },
 ];
 
 function PageLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="flex gap-1 rounded-xl bg-canvas p-1">
-      {PAGES.map(({ href, label }) => {
-        const active = pathname.startsWith(href);
+      {PAGES.map(({ href, label, paths }) => {
+        const active = paths.some((path) => pathname.startsWith(path));
         return (
           <Link
             key={href}
@@ -84,9 +84,7 @@ function ChatList({ onNavigate }: { onNavigate: () => void }) {
 export function Shell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const state = useAppState();
-  const session = useSession();
-  const user = session?.user;
-  const pathname = usePathname();
+  const user = useSession()?.user;
   const router = useRouter();
   const collapsed = state?.sidebarCollapsed ?? false;
   const signedOut = state !== null && !user;
@@ -131,15 +129,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <PageLinks onNavigate={close} />
         <Link href="/chat" onClick={close} className="rounded-xl bg-brand px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-brand/90">
           New chat
-        </Link>
-        <Link
-          href="/disputes"
-          onClick={close}
-          aria-current={pathname.startsWith("/disputes") ? "page" : undefined}
-          className={`flex justify-between rounded-lg px-3 py-2 text-sm font-semibold ${pathname.startsWith("/disputes") ? "bg-brand-soft" : "hover:bg-canvas"}`}
-        >
-          Disputes
-          <span className="text-muted">{session!.disputes.filter(({ result }) => !result).length || ""}</span>
         </Link>
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
           <ChatList onNavigate={close} />

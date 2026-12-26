@@ -2,7 +2,8 @@ import { z } from "zod";
 
 /**
  * The bureau's response, limited to the fields we use. Zod drops everything
- * else, so PAN, phone, email, address and date of birth stop here.
+ * else, so email, address and date of birth stop here. The mapper hides most
+ * of the PAN and phone number.
  * Field names: see R14 in my research notes.
  */
 const date = z.string().regex(/^\d{8}$/);
@@ -38,6 +39,8 @@ const enquiry = z.object({ enquiryDate: date, memberShortName: z.string(), enqui
 const consumer = z.object({
   tuefHeader: z.object({ enquiryControlNumber: z.number(), dateProcessed: date }),
   names: z.array(z.object({ name: z.string() })).min(1),
+  ids: z.array(z.object({ idType: z.string(), idNumber: z.string() })).default([]),
+  telephones: z.array(z.object({ telephoneNumber: z.string() })).default([]),
   scores: z.array(z.object({ score: z.string() })).min(1),
   accounts: z.array(account),
   enquiries: z.array(enquiry),

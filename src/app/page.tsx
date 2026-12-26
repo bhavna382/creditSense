@@ -14,7 +14,7 @@ export default function StartPage() {
   const signedIn = Boolean(state?.userId);
 
   useEffect(() => {
-    if (signedIn) router.replace("/chat");
+    if (signedIn) router.replace("/home");
   }, [signedIn, router]);
 
   if (!state || signedIn) return null;
