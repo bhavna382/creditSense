@@ -31,10 +31,10 @@ export type SavedReport = {
 /** A day the user entered. It repeats monthly and isn't tied to one report, so it stays when a newer report arrives. */
 export type PaymentDate = { userId: DemoUserId; account: string; kind: "due date" | "statement date"; day: number; emi?: number | null; savedAt?: string };
 export type Dispute = { id: string; userId: DemoUserId; createdAt: string } & DisputeFacts & DisputeProgress;
-export type AppState = { userId: DemoUserId | null; chats: Chat[]; reports: SavedReport[]; dates: PaymentDate[]; disputes: Dispute[]; sidebarCollapsed: boolean };
+export type AppState = { userId: DemoUserId | null; chats: Chat[]; reports: SavedReport[]; dates: PaymentDate[]; disputes: Dispute[] };
 
 export const STORAGE_KEY = "credit-coach:v2";
-const EMPTY: AppState = { userId: null, chats: [], reports: [], dates: [], disputes: [], sidebarCollapsed: false };
+const EMPTY: AppState = { userId: null, chats: [], reports: [], dates: [], disputes: [] };
 
 let state: AppState | null = null;
 const listeners = new Set<() => void>();
@@ -232,5 +232,3 @@ export const deleteMyData = () =>
 
 /** Our own reference, only for use inside this app. CIBIL gives the official one. */
 export const disputeCode = (id: string) => `CC-${id.slice(0, 6).toUpperCase()}`;
-
-export const setSidebarCollapsed = (sidebarCollapsed: boolean) => update((current) => ({ ...current, sidebarCollapsed }));

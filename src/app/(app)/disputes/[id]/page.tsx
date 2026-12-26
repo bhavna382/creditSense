@@ -37,7 +37,7 @@ export default function DisputePage() {
   }
 
   return (
-    <div className="min-h-full bg-white leading-relaxed">
+    <div className="min-h-full bg-white pb-20 leading-relaxed">
       <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3 text-sm font-semibold">
         <Link href="/home/disputes" className="text-brand hover:underline">← All disputes</Link>
         <button onClick={remove} className="text-red-700 hover:underline">Remove this dispute</button>

@@ -56,7 +56,7 @@ test("deleting a chat leaves the others", async () => {
 
 test.each([null, "", "{broken", "null", "[]", '{"chats":"wrong"}', '{"chats":[],"reports":1}'])("damaged storage %j gives an empty state", async (raw) => {
   const { parseState } = await refresh();
-  expect(parseState(raw)).toEqual({ userId: null, chats: [], reports: [], dates: [], disputes: [], sidebarCollapsed: false });
+  expect(parseState(raw)).toEqual({ userId: null, chats: [], reports: [], dates: [], disputes: [] });
 });
 
 test("the app keeps working when storage is full", async () => {

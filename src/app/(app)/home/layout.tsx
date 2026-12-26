@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { useSession } from "@/lib/store";
 
 const TABS = [
@@ -9,16 +10,21 @@ const TABS = [
   { href: "/home/accounts", label: "Loans and cards" },
   { href: "/home/disputes", label: "Disputes" },
   { href: "/home/report", label: "Full report" },
+  { href: "/home/chats", label: "Chats" },
 ];
 
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const openDisputes = useSession()?.disputes.filter(({ result }) => !result).length;
+  const list = useRef<HTMLUListElement>(null);
+
+  /** On a phone the tabs slide sideways, so the current one is brought into view. */
+  useEffect(() => { list.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" }); }, [pathname]);
 
   return (
     <>
-      <nav aria-label="Home" className="sticky top-0 z-[5] overflow-x-auto border-b border-line bg-white">
-        <ul className="mx-auto flex max-w-7xl gap-6 px-4 md:px-8">
+      <nav aria-label="Home" className="sticky top-0 z-[5] overflow-x-auto border-b [scrollbar-width:none] border-line bg-white">
+        <ul ref={list} className="mx-auto flex w-max gap-6 px-4 md:w-full md:max-w-7xl md:px-8">
           {TABS.map(({ href, label }) => {
             const active = pathname === href;
             return (
@@ -38,7 +44,7 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
           })}
         </ul>
       </nav>
-      <div className="mx-auto max-w-7xl px-4 py-6 md:px-8">{children}</div>
+      <div className="mx-auto max-w-7xl px-4 pt-6 pb-24 md:px-8">{children}</div>
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+export const ASK_BOX_ID = "question";
 const MAX_LENGTH = 1000;
 
 export function AskBox({ onAsk, disabled = false, autoFocus }: { onAsk: (question: string) => void; disabled?: boolean; autoFocus?: boolean }) {
@@ -20,6 +21,7 @@ export function AskBox({ onAsk, disabled = false, autoFocus }: { onAsk: (questio
       className="flex items-end gap-2 rounded-2xl border border-line bg-white p-2 shadow-sm focus-within:border-brand"
     >
       <textarea
+        id={ASK_BOX_ID}
         aria-label="Your question"
         value={text}
         rows={1}
