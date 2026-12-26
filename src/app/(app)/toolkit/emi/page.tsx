@@ -5,7 +5,6 @@ import { EDGE, PageTitle } from "@/components/section";
 import { calculateEmi, isValid, type Loan } from "@/lib/emi";
 import { formatRupees } from "@/lib/format";
 
-const AMOUNTS = [["₹50,000", "50000"], ["₹1 lakh", "100000"], ["₹5 lakh", "500000"]];
 const UNITS = ["years", "months"] as const;
 
 const KEY = "rounded-2xl bg-white p-4";
@@ -68,13 +67,6 @@ export default function EmiPage() {
                   />
                 </span>
               </label>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {AMOUNTS.map(([label, value]) => (
-                  <button key={value} aria-pressed={amount === value} onClick={() => setAmount(value)} className="rounded-full bg-brand-soft px-4 py-1.5 font-semibold text-brand aria-pressed:bg-brand aria-pressed:text-white">
-                    {label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className={ROW}>
