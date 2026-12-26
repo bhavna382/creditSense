@@ -4,23 +4,11 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { DisputeBadge } from "@/components/dispute-badge";
 import { EmailLender, ProofList, Timeline, TrackerSteps } from "@/components/dispute-steps";
+import { EDGE, LINK, OfficialLinks, Section } from "@/components/section";
 import { ISSUES } from "@/lib/actions";
 import { GUIDES, LINKS } from "@/lib/disputes";
 import { formatDate } from "@/lib/format";
 import { changeDispute, deleteDispute, disputeCode, useSession } from "@/lib/store";
-
-const EDGE = "px-5 md:px-12 lg:px-20 xl:px-28";
-const LINK = "font-semibold text-brand underline underline-offset-4";
-
-/** `band` gives the section a full-width tint, so the page has some rhythm without boxes. */
-function Section({ title, band, children }: { title: string; band?: boolean; children: React.ReactNode }) {
-  return (
-    <section className={`${EDGE} py-8 ${band ? "bg-canvas" : ""}`}>
-      <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
-      <div className="mt-4 space-y-5">{children}</div>
-    </section>
-  );
-}
 
 export default function DisputePage() {
   const { id } = useParams<{ id: string }>();
@@ -115,14 +103,7 @@ export default function DisputePage() {
         )}
 
         <Section band title="Official places to get help">
-          <ul className="list-disc space-y-3 pl-5">
-            {help.map(({ name, url, use }) => (
-              <li key={url}>
-                <a href={url} target={url.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={LINK}>{name}</a>
-                <span className="block text-muted">{use}</span>
-              </li>
-            ))}
-          </ul>
+          <OfficialLinks links={help} />
         </Section>
       </article>
     </div>

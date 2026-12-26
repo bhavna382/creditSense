@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { formatWhen } from "@/lib/format";
 import { takenSteps } from "@/lib/progress";
-import { startChat } from "@/lib/start";
 import type { SavedReport, sessionOf } from "@/lib/store";
 import { useActions } from "./use-actions";
 
@@ -33,7 +32,7 @@ export function Journey({ session, report }: { session: NonNullable<ReturnType<t
 
   const next =
     report.data.score === null
-      ? { title: "Learn how to start", cta: "Show me the basics", go: () => router.push(startChat("new")) }
+      ? { title: "Learn how to start", cta: "Show me the basics", go: () => router.push("/toolkit/basics") }
       : !report.flags
         ? { title: "Check your report for mistakes", cta: "Check now", go: () => router.push("/home/report#error-check") }
         : todo[0] && { title: todo[0].title, cta: todo[0].cta, go: () => open(todo[0].id) };

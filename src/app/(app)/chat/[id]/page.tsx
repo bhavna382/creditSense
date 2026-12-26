@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { ActionCard } from "@/components/action-card";
+import { Basics } from "@/components/basics";
 import { ReportIntake } from "@/components/report-intake";
 import { useSession } from "@/lib/store";
 
 export default function ChatPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const session = useSession();
   if (!session) return null;
 
@@ -32,6 +35,15 @@ export default function ChatPage() {
           {text}
         </p>
       ))}
+      {chat.path === "new" && (
+        <>
+          <article className="overflow-hidden rounded-2xl border border-line bg-white leading-relaxed"><Basics /></article>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <ActionCard title="Find a card to start with" detail="Answer a few questions and see one recommendation, with the reason." cta="Open the card finder" onClick={() => router.push("/toolkit/cards")} />
+            <ActionCard title="Work out a loan's cost" detail="See the monthly payment and total interest before you borrow." cta="Open the EMI calculator" onClick={() => router.push("/toolkit/emi")} />
+          </div>
+        </>
+      )}
       {chat.path === "report" && (
         <ReportIntake key={chat.id} chat={chat} report={session.reports.find((item) => item.id === chat.reportId)} />
       )}

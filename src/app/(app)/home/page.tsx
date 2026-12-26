@@ -1,24 +1,22 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Journey } from "@/components/journey";
 import { NoReport } from "@/components/no-report";
 import { PaymentCalendar } from "@/components/payment-calendar";
 import { RefreshScore } from "@/components/refresh-score";
 import { ScoreGauge } from "@/components/score-gauge";
 import { formatDate, formatLender } from "@/lib/format";
-import { startChat } from "@/lib/start";
 import { deleteMyData, latestReport, useSession } from "@/lib/store";
 
 const BOX = "rounded-2xl border border-line bg-white p-5 md:p-6";
 const TOOLKIT = [
-  ["EMI calculator", "See the monthly cost before you borrow."],
-  ["Card finder", "Find a card that suits where you are now."],
-  ["Credit basics", "What a score is, what helps and what to avoid."],
+  ["EMI calculator", "See the monthly cost before you borrow.", "/toolkit/emi"],
+  ["Card finder", "Find a card that suits where you are now.", "/toolkit/cards"],
+  ["Credit basics", "What a score is, what helps and what to avoid.", "/toolkit/basics"],
 ];
 
 export default function DashboardPage() {
-  const router = useRouter();
   const session = useSession();
   if (!session) return null;
   const { user, chats, reports, dates, disputes } = session;
@@ -78,16 +76,15 @@ export default function DashboardPage() {
         <section aria-labelledby="toolkit" className={BOX}>
           <h2 id="toolkit" className="text-xl font-semibold">Toolkit</h2>
           <ul className="mt-3 divide-y divide-line">
-            {TOOLKIT.map(([title, detail]) => (
-              <li key={title} className="py-3">
-                <p className="flex items-center justify-between gap-3 font-semibold">{title}<span className="rounded-full bg-canvas px-2.5 py-0.5 text-sm font-medium text-muted">Coming soon</span></p>
-                <p className="text-muted">{detail}</p>
+            {TOOLKIT.map(([title, detail, href]) => (
+              <li key={href}>
+                <Link href={href} className="group block py-3">
+                  <span className="flex justify-between gap-3 font-semibold group-hover:text-brand">{title}<span aria-hidden className="text-brand">→</span></span>
+                  <span className="text-muted">{detail}</span>
+                </Link>
               </li>
             ))}
           </ul>
-          {report?.data.score === null && (
-            <button onClick={() => router.push(startChat("new"))} className="mt-3 font-semibold text-brand hover:underline">Start with the basics →</button>
-          )}
         </section>
       </div>
 

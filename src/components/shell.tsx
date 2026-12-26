@@ -7,7 +7,7 @@ import { APP_NAME } from "@/lib/config";
 import { deleteChat, setSidebarCollapsed, signOut, useAppState, useSession } from "@/lib/store";
 
 const PAGES = [
-  { href: "/home", label: "Home", paths: ["/home", "/disputes"] },
+  { href: "/home", label: "Home", paths: ["/home", "/disputes", "/toolkit"] },
   { href: "/chat", label: "Chat", paths: ["/chat"] },
 ];
 

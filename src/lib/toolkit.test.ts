@@ -1,0 +1,73 @@
+import { expect, test } from "vitest";
+import { fetchReport } from "@/server/bureau/client";
+import { CARDS, explainCard, findCards, reasonsToWait, type Answers } from "./cards";
+import { calculateEmi, compareLengths, isValid } from "./emi";
+import type { SavedReport } from "./store";
+
+const answers = (change: Partial<Answers>): Answers => ({ score: null, income: 40000, work: "Salaried", deposit: 0, ...change });
+const best = (change: Partial<Answers>) => findCards(answers(change)).map(({ id }) => id);
+const saved = async (user: "rahul" | "ananya" | "kabir", flags?: SavedReport["flags"], after?: string) => ({ data: await fetchReport(user, after), flags }) as SavedReport;
+
+test("a new user gets the cheapest card their deposit covers", () => {
+  expect(best({ deposit: 9999 })).toEqual([]);
+  expect(best({ deposit: 10000 })).toEqual(["kotak-dream"]);
+  expect(best({ deposit: 20000 })).toEqual(["idfc-wow", "kotak-dream"]);
+  expect(best({ deposit: 50000 })).toEqual(["idfc-wow", "sbi-unnati", "icici-platinum", "kotak-dream"]);
+});
+
+test("cards without a deposit need a high score and enough income", () => {
+  expect(best({ score: 782 })).toEqual(["idfc-millennia", "sbi-simplysave", "icici-amazon"]);
+  expect(best({ score: 782, income: 25000 })).toEqual(["idfc-millennia", "sbi-simplysave"]);
+  expect(best({ score: 782, income: 24999 })).toEqual(["sbi-simplysave"]);
+  expect(best({ score: 749 })).toEqual([]);
+  expect(best({ score: 782, income: 0 })).toEqual([]);
+  expect(best({ score: 782, work: "Student" })).toEqual([]);
+});
+
+test("a card that is only by invitation is never the recommended one while another fits", () => {
+  expect(best({ score: 782, deposit: 50000 }).at(-1)).toBe("icici-amazon");
+});
+
+test("the reason matches the user's situation", () => {
+  const wow = CARDS.find(({ id }) => id === "idfc-wow")!;
+  expect(explainCard(wow, answers({}))).toContain("may not have a score yet");
+  expect(explainCard(wow, answers({ score: 668 }))).toContain("below 750");
+  expect(explainCard(CARDS.find(({ id }) => id === "idfc-millennia")!, answers({ score: 782 }))).toContain("You also meet the income");
+  const noIncomeRule = explainCard(CARDS.find(({ id }) => id === "sbi-simplysave")!, answers({ score: 782 }));
+  expect(noIncomeRule).toContain("doesn't publish a minimum income");
+  expect(noIncomeRule).not.toContain("no yearly fee");
+});
+
+test("every card has an official https link and either a deposit or an income rule", () => {
+  for (const { url, deposit, income } of CARDS) {
+    expect(new URL(url).hostname).toMatch(/(\.bank\.in|sbicard\.com)$/);
+    expect(Boolean(deposit) !== (income !== undefined)).toBe(true);
+  }
+});
+
+test("users with overdue payments or many enquiries are told to wait", async () => {
+  expect(reasonsToWait(await saved("ananya"))).toHaveLength(2);
+  expect(reasonsToWait(await saved("ananya", [{ accountId: "T001", issue: "balance" }]))).toHaveLength(1);
+  expect(reasonsToWait(await saved("ananya", undefined, "2026-12-25"))).toHaveLength(1);
+  expect(reasonsToWait(await saved("kabir"))).toEqual([]);
+  expect(reasonsToWait()).toEqual([]);
+});
+
+test("EMI matches known values", () => {
+  expect(calculateEmi({ amount: 100000, rate: 12, months: 12 }).emi).toBeCloseTo(8884.88, 2);
+  expect(calculateEmi({ amount: 5000000, rate: 8.5, months: 240 }).emi).toBeCloseTo(43391.16, 1);
+  expect(calculateEmi({ amount: 12000, rate: 0, months: 12 })).toEqual({ emi: 1000, interest: 0, total: 12000 });
+});
+
+test("a longer loan has a smaller EMI but costs more", () => {
+  const options = compareLengths({ amount: 300000, rate: 14, months: 36 });
+  expect(options.map(({ months }) => months)).toEqual([24, 36, 48]);
+  expect(options[0].emi).toBeGreaterThan(options[2].emi);
+  expect(options[0].interest).toBeLessThan(options[2].interest);
+  expect(compareLengths({ amount: 300000, rate: 14, months: 12 }).map(({ months }) => months)).toEqual([12, 24]);
+});
+
+test("impossible loans are refused", () => {
+  const loan = { amount: 100000, rate: 12, months: 12 };
+  for (const change of [{ amount: 0 }, { rate: 41 }, { rate: -1 }, { months: 2 }, { months: 12.5 }, { amount: NaN }]) expect(isValid({ ...loan, ...change })).toBe(false);
+});
