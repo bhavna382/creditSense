@@ -30,15 +30,3 @@ export const BASICS_LINKS: Link[] = [
   { name: "CIBIL: free score and report", url: "https://www.cibil.com/freecibilscore", use: "One free full report each calendar year." }, // R13
   { name: "Government: how to check a loan app", url: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2287195&reg=48&lang=1", use: "How RBI's list of loan apps helps you spot fake ones." }, // R27
 ];
-
-/** Links go to one large public bank or a government portal as an example, not as a recommendation. */
-export const LOANS: (Point & { link: string; url: string })[] = [
-  { title: "Home loan", detail: "The home is the security. It runs for many years, so a small change in rate matters a lot.", link: "SBI home loans", url: "https://sbi.bank.in/web/yono/home-loan" },
-  { title: "Vehicle loan", detail: "The vehicle is the security. A larger down payment means less interest.", link: "SBI auto loans", url: "https://sbi.bank.in/web/personal-banking/loans/auto-loans" },
-  { title: "Education loan", detail: "Repayment often starts after the course. Interest may still build up during it, so ask.", link: "PM-Vidyalaxmi portal", url: "https://pmvidyalaxmi.co.in" },
-  { title: "Gold loan", detail: "Your gold is the security. The lender can sell it if you don't repay.", link: "SBI gold loans", url: "https://sbi.bank.in/web/personal-banking/loans/gold-loan/personal-gold-loans" },
-  { title: "Personal loan", detail: "It usually needs no security, so it often costs more than the others. Best kept for real needs.", link: "SBI personal loans", url: "https://sbi.bank.in/web/personal-banking/loans/personal-loans" },
-];
-
-/** R26 */
-export const KFS = { url: "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12663&Mode=0", name: "Key Facts Statement" };

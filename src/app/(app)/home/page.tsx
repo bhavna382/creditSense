@@ -12,6 +12,7 @@ import { deleteMyData, latestReport, useSession } from "@/lib/store";
 const BOX = "rounded-2xl border border-line bg-white p-5 md:p-6";
 const TOOLKIT = [
   ["EMI calculator", "See the monthly cost before you borrow.", "/toolkit/emi"],
+  ["Loan types", "What each type is, and when it makes sense.", "/toolkit/loans"],
   ["Card finder", "Find a card that suits where you are now.", "/toolkit/cards"],
   ["Credit basics", "What a score is, what helps and what to avoid.", "/toolkit/basics"],
 ];

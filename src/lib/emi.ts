@@ -1,4 +1,4 @@
-export const EMI_LIMITS = {
+const EMI_LIMITS = {
   amount: { min: 10_000, max: 1_00_00_000 },
   rate: { min: 0, max: 40 },
   months: { min: 3, max: 360 },
