@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { formatWhen, plural } from "@/lib/format";
+import { formatWhen } from "@/lib/format";
 import { takenSteps } from "@/lib/progress";
 import { startChat } from "@/lib/start";
 import type { SavedReport, sessionOf } from "@/lib/store";
@@ -29,8 +29,7 @@ function Stop({ mark, next, last, children }: { mark: string; next?: boolean; la
 export function Journey({ session, report }: { session: NonNullable<ReturnType<typeof sessionOf>>; report: SavedReport }) {
   const router = useRouter();
   const { todo, open, dialog } = useActions(report);
-  const taken = takenSteps(session);
-  const recent = taken.slice(0, SHOWN).reverse();
+  const recent = takenSteps(session).slice(0, SHOWN).reverse();
 
   const next =
     report.data.score === null
@@ -42,9 +41,8 @@ export function Journey({ session, report }: { session: NonNullable<ReturnType<t
   return (
     <section aria-labelledby="journey" className="rounded-2xl border border-line bg-white p-5 md:p-6">
       <h2 id="journey" className="text-xl font-semibold">
-        {taken.length ? `You've taken ${plural(taken.length, "step")} to improve your credit` : "Your first step"}
+        {recent.length ? "Your recent progress" : "Your first step"}
       </h2>
-      {taken.length > SHOWN && <p className="text-muted">Here are your latest {SHOWN}.</p>}
       <ol className="mt-6 flex flex-col md:flex-row">
         {recent.map(({ at, title, detail }, index) => (
           <Stop key={at + title + detail} mark="✓" last={index < recent.length - 1 ? "solid" : "dashed"}>
