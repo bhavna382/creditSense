@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { draftEmail, GUIDES, mailLink, RESOLVE_DAYS, track } from "@/lib/disputes";
+import { writeEmail } from "@/lib/ask";
+import { emailSubject, fillEmail, GUIDES, mailLink, RESOLVE_DAYS, track } from "@/lib/disputes";
 import { formatDate } from "@/lib/format";
 import { daysUntil, todayInIndia } from "@/lib/reminder";
 import { changeDispute, type Dispute } from "@/lib/store";
@@ -55,32 +56,51 @@ export function ProofList({ dispute: { id, issue, proof } }: { dispute: Dispute 
 function EmailDraft({ dispute }: { dispute: Dispute }) {
   const { id, issue, lender, correction, email } = dispute;
   const ask = GUIDES[issue].ask!;
-  const draft = draftEmail(dispute);
-  const body = email ?? draft.body;
+  const [writing, setWriting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function write() {
+    setWriting(true);
+    setError(null);
+    try {
+      changeDispute(id, { email: fillEmail(await writeEmail(dispute), dispute) });
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
+    setWriting(false);
+  }
 
   return (
     <>
       <label className="block font-medium">
         {ask.label}
-        <textarea value={correction} onChange={(event) => changeDispute(id, { correction: event.target.value })} placeholder={`For example: ${ask.example}`} rows={2} className={`${FIELD} font-normal`} />
+        <textarea value={correction} maxLength={1000} disabled={writing} onChange={(event) => changeDispute(id, { correction: event.target.value })} placeholder={`For example: ${ask.example}`} rows={2} className={`${FIELD} font-normal`} />
       </label>
-      <label className="block font-medium">
-        Your email (you can edit it)
-        <textarea value={body} onChange={(event) => changeDispute(id, { email: event.target.value })} rows={16} className={`${FIELD} font-normal leading-relaxed`} />
-      </label>
-      {email !== undefined && (
-        <p className="text-sm text-muted">
-          You&apos;ve edited this email, so changes above no longer update it.{" "}
-          <button onClick={() => changeDispute(id, { email: undefined })} className={LINK}>Start again from the template</button>
+      <div>
+        <button disabled={writing || !correction.trim()} onClick={write} className={email === undefined ? PRIMARY : `bg-white ${SECONDARY} disabled:opacity-40`}>
+          {writing ? "Writing your email…" : error ? "Try again" : email === undefined ? "Write my email" : "Write it again"}
+        </button>
+        {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
+        <p className="mt-3 text-sm text-muted">
+          Google&apos;s AI writes the email from what you type above. Your name, account and amounts are added here in your browser.
+          {email !== undefined && " Writing it again replaces your edits."}
         </p>
-      )}
-      <div className="flex flex-wrap gap-3">
-        <a href={mailLink(draft.subject, body)} className={PRIMARY}>Open in my email app</a>
-        <CopyButton label="Copy email" text={`${draft.subject}\n\n${body}`} />
       </div>
-      <p className="text-sm text-muted">
-        Before you send it: add the grievance officer&apos;s address from {lender}&apos;s official website, fill in anything in [brackets], and attach your proof. We don&apos;t send anything for you.
-      </p>
+      {email !== undefined && (
+        <>
+          <label className="block font-medium">
+            Your email (you can edit it)
+            <textarea value={email} disabled={writing} onChange={(event) => changeDispute(id, { email: event.target.value })} rows={18} className={`${FIELD} font-normal leading-relaxed`} />
+          </label>
+          <div className="flex flex-wrap gap-3">
+            <a href={mailLink(emailSubject(dispute), email)} className={PRIMARY}>Open in my email app</a>
+            <CopyButton label="Copy email" text={`${emailSubject(dispute)}\n\n${email}`} />
+          </div>
+          <p className="text-sm text-muted">
+            Before you send it: add the grievance officer&apos;s address from {lender}&apos;s official website, fill in anything in [brackets], and attach your proof. We don&apos;t send anything for you.
+          </p>
+        </>
+      )}
     </>
   );
 }
@@ -93,7 +113,7 @@ export function EmailLender({ dispute }: { dispute: Dispute }) {
     <>
       <div>
         <h2 className="text-2xl font-bold tracking-tight">Email {dispute.lender} (optional)</h2>
-        <p className="mt-4">CIBIL can only change what the lender confirms, so it can help to write to {dispute.lender} as well. We can draft the email from your report and the proof you ticked.</p>
+        <p className="mt-4">CIBIL can only change what the lender confirms, so it can help to write to {dispute.lender} as well. Tell us what is correct and we will draft it with the details from your report and the proof you ticked.</p>
         <button aria-expanded={open} onClick={() => setOpen(!open)} className={`mt-5 ${open ? `bg-white ${SECONDARY}` : PRIMARY}`}>{label}</button>
       </div>
       {open && <div className="space-y-5 md:col-span-2"><EmailDraft dispute={dispute} /></div>}

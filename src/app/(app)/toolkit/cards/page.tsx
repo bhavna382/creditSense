@@ -63,8 +63,11 @@ export default function CardsPage() {
   const session = useSession();
   const [answers, setAnswers] = useState<Answers>();
   const [asking, setAsking] = useState(true);
+  const [showAll, setShowAll] = useState(false);
   if (!session) return null;
   const report = latestReport(session.reports);
+  const fitting = answers ? findCards(answers) : [];
+  const rest = CARDS.filter((card) => !fitting.includes(card));
 
   return (
     <>
@@ -75,13 +78,23 @@ export default function CardsPage() {
         <button onClick={() => setAsking(true)} className={answers ? "rounded-xl border border-line px-5 py-2.5 font-semibold hover:border-brand" : "rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand/90"}>
           {answers ? "Change my answers" : "Answer the questions"}
         </button>
-        {answers && (
-          <>
-            <Results answers={answers} waitFor={reasonsToWait(report)} />
-            <p className="text-sm text-muted">
-              We read these terms on the banks&apos; own sites on {formatDate(CARDS_CHECKED)}. They can change, so check them before you apply. We compare only {CARDS.length} cards, and we earn nothing from these links.
-            </p>
-          </>
+        {answers && <Results answers={answers} waitFor={reasonsToWait(report)} />}
+        {showAll && rest.length > 0 && (
+          <section aria-labelledby="all-cards" className="pt-4">
+            <h2 id="all-cards" className="text-2xl font-bold tracking-tight">{answers ? "The other cards we compare" : "All the cards we compare"}</h2>
+            {answers && <p className="mt-1">These don&apos;t match your answers, so the bank may say no.</p>}
+            <ul className="mt-5 grid gap-6 lg:grid-cols-2">{rest.map((card) => <CardBox key={card.id} card={card} />)}</ul>
+          </section>
+        )}
+        {rest.length > 0 && (
+          <button aria-expanded={showAll} onClick={() => setShowAll(!showAll)} className="block w-full rounded-xl border border-line px-5 py-3 font-semibold text-brand hover:border-brand">
+            {showAll ? "Show fewer cards" : `Explore all ${CARDS.length} cards`}
+          </button>
+        )}
+        {(answers || showAll) && (
+          <p className="text-sm text-muted">
+            We read these terms on the banks&apos; own sites on {formatDate(CARDS_CHECKED)}. They can change, so check them before you apply. We compare only {CARDS.length} cards, and we earn nothing from these links.
+          </p>
         )}
       </div>
       {asking && <CardForm report={report} answers={answers} onSubmit={setAnswers} onClose={() => setAsking(false)} />}

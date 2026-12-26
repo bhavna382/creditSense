@@ -1,21 +1,19 @@
 import { useSyncExternalStore } from "react";
 import { isHabit, nameOf, type Flag } from "./actions";
+import type { Button } from "./assistant";
 import { DEMO_USERS, isDemoUser, type DemoUserId } from "./demo-users";
 import { describeDispute, findDispute, type DisputeFacts, type DisputeProgress } from "./disputes";
-import type { CreditReport } from "./report";
+import { latestReport, type CreditReport } from "./report";
 
-export type Message = { id: string; role: "user" | "assistant"; text: string };
-export type Path = "report" | "new";
+export { latestReport };
+
+export type Message = { id: string; role: "user" | "assistant"; text: string; buttons?: Button[] };
 export type Chat = {
   id: string;
   userId: DemoUserId;
   title: string;
-  path: Path;
   createdAt: string;
   messages: Message[];
-  /** When the user agreed to have the report fetched. */
-  consentAt?: string;
-  reportId?: string;
 };
 export type SavedReport = {
   id: string;
@@ -27,6 +25,8 @@ export type SavedReport = {
   done?: string[];
   doneAt?: Record<string, string>;
   fetchedAt?: string;
+  /** When the user agreed to have it fetched. */
+  consentAt?: string;
 };
 /** A day the user entered. It repeats monthly and isn't tied to one report, so it stays when a newer report arrives. */
 export type PaymentDate = { userId: DemoUserId; account: string; kind: "due date" | "statement date"; day: number; emi?: number | null; savedAt?: string };
@@ -99,38 +99,30 @@ export const signOut = () => update((current) => ({ ...current, userId: null }))
 export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-type NewMessage = Omit<Message, "id">;
-const withIds = (messages: NewMessage[]): Message[] => messages.map((message) => ({ id: newId(), ...message }));
+const newMessage = (message: Omit<Message, "id">): Message => ({ id: newId(), ...message });
+const MAX_TITLE = 60;
 
-export function createChat(path: Path, title: string, messages: NewMessage[]): string {
+/** Starts a chat with the user's first question and returns its ID. */
+export function createChat(question: string): string {
   const { userId } = getState();
   if (!userId) throw new Error("Sign in before starting a chat");
   const chat: Chat = {
     id: newId(),
     userId,
-    title,
-    path,
+    title: question.length > MAX_TITLE ? `${question.slice(0, MAX_TITLE).trimEnd()}…` : question,
     createdAt: new Date().toISOString(),
-    messages: withIds(messages),
+    messages: [newMessage({ role: "user", text: question })],
   };
   update((current) => ({ ...current, chats: [chat, ...current.chats] }));
   return chat.id;
 }
 
+/** Does nothing if the chat was deleted while the answer was on the way. */
+export const addMessage = (chatId: string, message: Omit<Message, "id">) =>
+  update((current) => ({ ...current, chats: current.chats.map((chat) => (chat.id === chatId ? { ...chat, messages: [...chat.messages, newMessage(message)] } : chat)) }));
+
 export const deleteChat = (id: string) =>
   update((current) => ({ ...current, chats: current.chats.filter((chat) => chat.id !== id) }));
-
-const changeChat = (state: AppState, id: string, change: (chat: Chat) => Partial<Chat>): AppState => ({
-  ...state,
-  chats: state.chats.map((chat) => (chat.id === id ? { ...chat, ...change(chat) } : chat)),
-});
-
-export const giveConsent = (chatId: string) =>
-  update((current) => changeChat(current, chatId, () => ({ consentAt: new Date().toISOString() })));
-
-/** The newest by date, or the last one fetched if several share it. */
-export const latestReport = (reports: SavedReport[]) =>
-  reports.reduce<SavedReport | undefined>((best, report) => (best && best.data.date >= report.data.date ? best : report), undefined);
 
 /** Keeps the user's answers when their next report arrives, so an account they called wrong never asks for money again. */
 function carryOver(current: AppState, userId: DemoUserId, data: CreditReport): Pick<SavedReport, "flags" | "done" | "doneAt"> {
@@ -160,25 +152,23 @@ const newReport = (current: AppState, userId: DemoUserId, data: CreditReport): S
   ...carryOver(current, userId, data),
 });
 
-/** Saves a report fetched from Home. Does nothing if the user's data was deleted while it was on the way. */
+/** Saves the report a user agreed to have fetched. */
+export const saveFirstReport = (userId: DemoUserId, data: CreditReport, consentAt: string) =>
+  update((current) => ({ ...current, reports: [{ ...newReport(current, userId, data), consentAt }, ...current.reports] }));
+
+/** Saves a newer report. Does nothing if the user's data was deleted while it was on the way. */
 export const refreshReport = (userId: DemoUserId, data: CreditReport) =>
   update((current) => (current.reports.some((report) => report.userId === userId) ? { ...current, reports: [newReport(current, userId, data), ...current.reports] } : current));
-
-/** Does nothing if the chat was deleted while its report was on the way. */
-export function addReport(chatId: string, data: CreditReport, messages: NewMessage[]) {
-  const chat = getState().chats.find(({ id }) => id === chatId);
-  if (!chat) return;
-  const report = newReport(getState(), chat.userId, data);
-  update((current) => ({
-    ...changeChat(current, chatId, (chat) => ({ reportId: report.id, messages: [...chat.messages, ...withIds(messages)] })),
-    reports: [report, ...current.reports],
-  }));
-}
 
 const changeReport = (id: string, change: (report: SavedReport) => Partial<SavedReport>) =>
   update((current) => ({ ...current, reports: current.reports.map((report) => (report.id === id ? { ...report, ...change(report) } : report)) }));
 
 export const setFlags = (reportId: string, flags?: Flag[]) => changeReport(reportId, () => ({ flags }));
+
+export const isSameFlag = (a: Flag, b: Flag) => a.accountId === b.accountId && a.issue === b.issue;
+
+export const addFlag = (reportId: string, flag: Flag) =>
+  changeReport(reportId, ({ flags = [] }) => ({ flags: [...flags.filter((item) => !isSameFlag(item, flag)), flag] }));
 
 export const setDone = (reportId: string, keys: string[], isDone: boolean) =>
   changeReport(reportId, ({ done = [], doneAt = {} }) => {
@@ -189,6 +179,17 @@ export const setDone = (reportId: string, keys: string[], isDone: boolean) =>
       doneAt: Object.fromEntries([...others, ...(isDone ? keys.map((key) => [key, now]) : [])]),
     };
   });
+
+/** A newer report copies what was done before it, so this clears it from all of them. */
+export const undoDone = (keys: string[]) =>
+  update((current) => ({
+    ...current,
+    reports: current.reports.map((report) =>
+      report.userId === current.userId
+        ? { ...report, done: report.done?.filter((key) => !keys.includes(key)), doneAt: report.doneAt && Object.fromEntries(Object.entries(report.doneAt).filter(([key]) => !keys.includes(key))) }
+        : report,
+    ),
+  }));
 
 const isSameDate = (a: PaymentDate, b: Pick<PaymentDate, "account" | "kind">, userId: DemoUserId | null) =>
   a.userId === userId && a.account === b.account && a.kind === b.kind;

@@ -1,52 +1,79 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { ActionCard } from "@/components/action-card";
-import { Basics } from "@/components/basics";
-import { ReportIntake } from "@/components/report-intake";
-import { useSession } from "@/lib/store";
+import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { AskBox } from "@/components/ask-box";
+import { ChatButtons } from "@/components/chat-buttons";
+import { ask } from "@/lib/ask";
+import type { Session } from "@/lib/assistant";
+import { addMessage, useSession, type Chat } from "@/lib/store";
+
+function Conversation({ chat: { id, title, messages }, session }: { chat: Chat; session: Session }) {
+  const [error, setError] = useState<string | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const unanswered = messages.at(-1)?.role === "user";
+  const thinking = unanswered && !error;
+
+  /** Also answers a question left waiting when the page was closed. */
+  useEffect(() => {
+    if (!thinking) return;
+    let shown = true;
+    ask(id).catch((problem: Error) => shown && setError(problem.message));
+    return () => { shown = false; };
+  }, [id, thinking]);
+
+  // Braces matter: new browsers return a promise here, and React would call it as a cleanup.
+  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages.length, error]);
+
+  function send(question: string) {
+    setError(null);
+    addMessage(id, { role: "user", text: question });
+  }
+
+  return (
+    <div className="mx-auto flex min-h-full max-w-4xl flex-col px-4 md:px-8">
+      <h1 className="sr-only">{title}</h1>
+      <div role="log" className="flex-1 space-y-6 py-8 leading-relaxed">
+        {messages.map(({ id: messageId, role, text, buttons }) =>
+          role === "user" ? (
+            <p key={messageId} className="ml-auto w-fit max-w-[85%] rounded-2xl bg-brand px-4 py-3 break-words whitespace-pre-line text-white">{text}</p>
+          ) : (
+            <div key={messageId} className="max-w-[95%] md:max-w-[85%]">
+              <p className="w-fit rounded-2xl border border-line bg-white px-4 py-3 break-words whitespace-pre-line">{text}</p>
+              {buttons && <ChatButtons buttons={buttons} session={session} />}
+            </div>
+          ),
+        )}
+        {thinking && <p className="w-fit animate-pulse rounded-2xl border border-line bg-white px-4 py-3 text-muted">Thinking…</p>}
+        {unanswered && error && (
+          <div role="alert" className="w-fit rounded-2xl border border-red-200 bg-red-50 px-4 py-3">
+            <p>{error}</p>
+            <button onClick={() => setError(null)} className="mt-2 font-semibold text-brand hover:underline">Try again</button>
+          </div>
+        )}
+      </div>
+      <div className="sticky bottom-0 bg-canvas pt-2 pb-4">
+        <AskBox onAsk={send} disabled={thinking} />
+        <p className="mt-2 text-center text-xs text-muted">AI can make mistakes. Check important details in your report.</p>
+      </div>
+      <div ref={end} />
+    </div>
+  );
+}
 
 export default function ChatPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const session = useSession();
   if (!session) return null;
 
   const chat = session.chats.find((item) => item.id === id);
-  if (!chat) {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="text-xl font-semibold">This chat isn&apos;t in this browser</h1>
-        <p className="mt-2 text-muted">It may have been deleted, or belong to another user or device.</p>
-        <Link href="/chat" className="mt-4 inline-block font-semibold text-brand">Start a new chat</Link>
-      </div>
-    );
-  }
-
+  if (chat) return <Conversation key={id} chat={chat} session={session} />;
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-8 md:px-8">
-      <h1 className="sr-only">{chat.title}</h1>
-      {chat.messages.map(({ id, role, text }) => (
-        <p
-          key={id}
-          className={`w-fit max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-3 ${role === "user" ? "ml-auto bg-brand text-white" : "border border-line bg-white"}`}
-        >
-          {text}
-        </p>
-      ))}
-      {chat.path === "new" && (
-        <>
-          <article className="overflow-hidden rounded-2xl border border-line bg-white leading-relaxed"><Basics /></article>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <ActionCard title="Find a card to start with" detail="Answer a few questions and see one recommendation, with the reason." cta="Open the card finder" onClick={() => router.push("/toolkit/cards")} />
-            <ActionCard title="Work out a loan's cost" detail="See the monthly payment and total interest before you borrow." cta="Open the EMI calculator" onClick={() => router.push("/toolkit/emi")} />
-          </div>
-        </>
-      )}
-      {chat.path === "report" && (
-        <ReportIntake key={chat.id} chat={chat} report={session.reports.find((item) => item.id === chat.reportId)} />
-      )}
+    <div className="mx-auto max-w-2xl px-4 py-16 text-center">
+      <h1 className="text-xl font-semibold">This chat isn&apos;t in this browser</h1>
+      <p className="mt-2 text-muted">It may have been deleted, or belong to another user or device.</p>
+      <Link href="/chat" className="mt-4 inline-block font-semibold text-brand">Start a new chat</Link>
     </div>
   );
 }

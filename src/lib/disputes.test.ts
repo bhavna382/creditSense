@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { fetchReport } from "@/server/bureau/client";
 import { ISSUES, type Issue } from "./actions";
-import { describeDispute, draftEmail, GUIDES, mailLink, track } from "./disputes";
+import { describeDispute, emailSubject, fillEmail, findEmailProblem, GUIDES, layOutEmail, mailLink, track } from "./disputes";
 
 const open = async (issue: Issue, lender = "BAJAJ") => {
   const report = await fetchReport("ananya");
@@ -44,16 +44,31 @@ test("a late dispute shows the Ombudsman's time limit, and a result ends the cou
   expect(track({ issue: "unknown" }, "2027-01-05").label).toBe("Needs urgent attention");
 });
 
-test("the email uses only the report's facts and the user's words", async () => {
+const EMAIL = "To the officer,\n\nMy {{account}} is wrong in the report of {{report_date}}.\n\n{{report_facts}}\n\nI paid on 2 December.\n\n{{rbi_rule}}\n\nRegards,\n{{name}}";
+
+test("our code, not the AI, puts the facts into the email", async () => {
   const facts = await open("balance");
-  const { subject, body } = draftEmail({ ...facts, proof: [GUIDES.status.proof[0]], correction: " I paid it on 2 December. " });
-  expect(subject).toContain("Bajaj Finance personal loan ending 7745");
-  expect(body).toContain("- Overdue: ₹8,450");
-  expect(body).toContain("What is correct: I paid it on 2 December.\n");
-  expect(body).toContain("- the closure letter or no-dues certificate");
-  const empty = draftEmail({ ...facts, proof: [], correction: " " }).body;
-  expect(empty).toContain("[Add the correct information]");
-  expect(empty).not.toContain("attached");
+  expect(emailSubject(facts)).toContain("Bajaj Finance personal loan ending 7745");
+  const email = fillEmail(EMAIL, { ...facts, proof: [GUIDES.status.proof[0]] });
+  expect(email).toContain("- Overdue: ₹8,450");
+  expect(email).toContain("- the closure letter or no-dues certificate");
+  expect(email).toContain("Regards,\nAnanya Iyer\n");
+  expect(email).toMatch(/no-dues certificate\n\nRegards,/);
+  expect(email).not.toContain("{{");
+  expect(fillEmail(EMAIL, { ...facts, proof: [] })).not.toContain("attached");
+});
+
+test("an email is refused if a blank is missing, or it adds a number of its own", () => {
+  const wrote = "I paid it on 2 December.";
+  expect(findEmailProblem(EMAIL, wrote)).toBeUndefined();
+  expect(findEmailProblem(EMAIL.replace("I paid", "I paid ₹8,450"), "paid 8450 on 2 dec")).toBeUndefined();
+  expect(findEmailProblem(`${EMAIL}\nI have attached a receipt.`, wrote)).toContain("attachments");
+  expect(findEmailProblem(EMAIL.replace("{{name}}", "Ananya"), wrote)).toContain("blanks");
+  expect(findEmailProblem(EMAIL.replace("2 December", "2 December 2026"), wrote)).toContain("2026");
+});
+
+test("lists get their own paragraph even if the AI wrote them into a sentence", () => {
+  expect(layOutEmail(["It shows: {{report_facts}}. This is wrong.", "{{rbi_rule}}", "Please reply.", "Regards,", "{{name}}"])).toBe("It shows:\n\n{{report_facts}}\n\nThis is wrong.\n\n{{rbi_rule}}\n\nPlease reply.\n\nRegards,\n{{name}}");
 });
 
 test("the mail link keeps symbols and line breaks, and never guesses an address", () => {

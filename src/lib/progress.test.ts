@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { formatWhen } from "./format";
-import { takenSteps } from "./progress";
+import { canUndo, takenSteps } from "./progress";
 import type { Dispute, PaymentDate, SavedReport } from "./store";
 
 const at = (minute: number) => `2026-12-26T10:${String(minute).padStart(2, "0")}:00.000Z`;
@@ -22,6 +22,14 @@ test("the same report and carried-over actions count once", () => {
 test("autopay marked for several accounts at once is one step", () => {
   const doneAt = { "autopay:Loan (1)": at(2), "autopay:Card (2)": at(2), "autopay:Card (3)": at(7) };
   expect(takenSteps({ reports: [report({ doneAt })], dates: [], disputes: [] }).map(({ detail }) => detail)).toEqual(["Card (3)", "2 accounts"]);
+});
+
+test("only steps the user marked can be undone, and only for a day", () => {
+  const [marked, fetched] = takenSteps({ reports: [report({ fetchedAt: at(1), doneAt: { overdue: at(2) } })], dates: [], disputes: [] });
+  expect(marked.undo).toEqual(["overdue"]);
+  expect(canUndo(marked, new Date("2026-12-27T10:01:00.000Z"))).toBe(true);
+  expect(canUndo(marked, new Date("2026-12-27T10:03:00.000Z"))).toBe(false);
+  expect(canUndo(fetched, new Date(at(3)))).toBe(false);
 });
 
 test("a dispute is one step that shows how far it got", () => {

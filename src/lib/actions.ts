@@ -28,8 +28,6 @@ export const isMarkedDone = (action: Action, done: string[] = []) => done.includ
 /** These don't depend on what a report says, so they stay done when a newer one arrives. */
 export const isHabit = (key: string) => key === "reminders" || key.startsWith("autopay");
 
-/** P1 */
-export const MAX_CARDS = 3;
 
 export const nameOf = (account: Account) => `${describe(account)} (${account.numberEnding})`;
 const total = (amounts: number[]) => formatRupees(amounts.reduce((sum, amount) => sum + amount, 0));

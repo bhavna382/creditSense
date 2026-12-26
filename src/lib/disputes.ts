@@ -14,7 +14,7 @@ export type DisputeFacts = { account: string; lender: string; issue: Issue; repo
 export type DisputeProgress = {
   proof: string[];
   correction: string;
-  /** Only set when the user edits the draft. */
+  /** Written by the AI, then filled in by us and edited by the user. */
   email?: string;
   raisedOn?: string;
   /** When the user last changed the date raised or the result. */
@@ -130,24 +130,38 @@ export function track({ issue, raisedOn, result }: Pick<DisputeFacts, "issue"> &
     : { state: "waiting", label: left === 0 ? "Last day today" : `${plural(left, "day")} left`, deadline };
 }
 
-/** A fixed template, so every amount and date comes from the report or the user. */
-export function draftEmail({ account, issue, reportDate, name, facts, proof, correction }: DisputeFacts & Pick<DisputeProgress, "proof" | "correction">) {
+const accountInWords = (account: string) => account.replace(/\((\w+)\)$/, "ending $1");
+export const emailSubject = ({ account }: DisputeFacts) => `Incorrect information in my CIBIL report: ${accountInWords(account)}`;
+
+const BLANKS = ["account", "report_date", "report_facts", "rbi_rule", "name"];
+
+/** Lists and the rule get a paragraph of their own, wherever the AI put them. */
+export const layOutEmail = (paragraphs: string[]) =>
+  paragraphs.join("\n\n").replace(/\s*(\{\{(?:report_facts|rbi_rule)\}\})[.:]?\s*/g, "\n\n$1\n\n").replace(/\n{3,}/g, "\n\n").replace(/Regards,\s+/, "Regards,\n").trim();
+
+/** The AI must leave a blank for every fact, and may only repeat numbers the user wrote. Returns what is wrong. */
+export function findEmailProblem(email: string, correction: string): string | undefined {
+  const found = [...email.matchAll(/\{\{(\w+)\}\}/g)].map(([, name]) => name).sort();
+  if (found.join() !== [...BLANKS].sort().join()) return `The email's blanks are wrong: ${found.join(", ")}`;
+  if (/attach|enclos/i.test(email) && !/attach|enclos/i.test(correction)) return "The email mentions attachments, which only we know";
+  const numbersIn = (text: string) => text.replace(/(?<=\d),(?=\d)/g, "").match(/\d+/g) ?? [];
+  const written = new Set(numbersIn(correction));
+  const added = numbersIn(email).filter((number) => !written.has(number));
+  return added.length ? `The email has numbers the user didn't write: ${added.join(", ")}` : undefined;
+}
+
+/** Puts the facts in. They come from the saved report, never from the AI. */
+export function fillEmail(email: string, { account, reportDate, name, facts, proof }: DisputeFacts & Pick<DisputeProgress, "proof">): string {
   const attached = proof.map((item) => item.replace(/^If [^:]+: /, "").replace(/^\w/, (letter) => letter.toLowerCase()));
-  const named = account.replace(/\((\w+)\)$/, "ending $1");
-  return {
-    subject: `Incorrect information in my CIBIL report: ${named}`,
-    body: [
-      "To the Grievance Redressal Officer,",
-      `My CIBIL report dated ${formatDate(reportDate)} has incorrect information for my ${named}.`,
-      `Problem: ${ISSUES[issue].title}`,
-      `What the report shows:\n${facts.map(({ label, value }) => `- ${label}: ${value}`).join("\n")}`,
-      `What is correct: ${correction.trim() || "[Add the correct information]"}`,
-      ...(attached.length ? [`I have attached:\n${attached.map((item) => `- ${item}`).join("\n")}`] : []),
-      "Please check this and send the corrected information to CIBIL and any other credit bureau you report to. If you believe the information is right, please send me the reason and your supporting records.",
-      "RBI rules allow 30 days to resolve a complaint about credit information (circular RBI/2023-24/72). Please confirm that you have received this and share a complaint number.",
-      `Regards,\n${name}\n[Add your registered mobile number]`,
-    ].join("\n\n"),
+  const values: Record<string, string> = {
+    account: accountInWords(account),
+    report_date: formatDate(reportDate),
+    report_facts: `The report shows:\n${facts.map(({ label, value }) => `- ${label}: ${value}`).join("\n")}`,
+    rbi_rule: "RBI rules allow 30 days to resolve a complaint about credit information (circular RBI/2023-24/72).",
+    name: `${formatLender(name)}\n[Add your registered mobile number]`,
   };
+  const list = attached.length ? `I have attached:\n${attached.map((item) => `- ${item}`).join("\n")}\n\n` : "";
+  return email.replace(/Regards,\n(?!.*Regards,\n)/s, `${list}Regards,\n`).replace(/\{\{(\w+)\}\}/g, (blank, key) => values[key] ?? blank);
 }
 
 /** The address is left empty. A guessed one could send the user's details to a stranger. */

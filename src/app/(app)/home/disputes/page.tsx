@@ -16,7 +16,7 @@ export default function DisputesPage() {
       {disputes.length === 0 ? (
         <div className="mt-6">
           <h2 className="text-lg font-semibold">No disputes</h2>
-          <p className="mt-1 text-muted">If something in your report is wrong, say so at the end of your full report. The guide will open from here.</p>
+          <p className="mt-1 text-muted">If something in your report is wrong, choose &quot;Raise a dispute&quot; at the end of your full report.</p>
           <Link href="/home/report#error-check" className="mt-4 inline-block font-semibold text-brand">Check my report →</Link>
         </div>
       ) : (

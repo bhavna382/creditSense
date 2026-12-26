@@ -1,7 +1,11 @@
 import { formatDate, plural } from "./format";
 import type { Dispute, PaymentDate, SavedReport } from "./store";
 
-export type Step = { at: string; title: string; detail: string };
+export type Step = { at: string; title: string; detail: string; /** What to clear if the user marked this by accident. */ undo?: string[] };
+
+const UNDO_HOURS = 24;
+/** Undo is only for accidents, so it goes away after a day. */
+export const canUndo = ({ at, undo }: Step, now = new Date()) => Boolean(undo) && now.getTime() - new Date(at).getTime() < UNDO_HOURS * 3_600_000;
 
 /** We only know what the user told us, so nothing here claims a payment was made. */
 const DONE_TITLES: Record<string, string> = {
@@ -31,10 +35,10 @@ export function takenSteps({ reports, dates, disputes }: { reports: SavedReport[
   const autopay = new Map<string, string[]>();
   for (const { key, at } of done.values()) {
     if (key.startsWith("autopay:")) autopay.set(at, [...(autopay.get(at) ?? []), key.slice("autopay:".length)]);
-    else steps.set(`${key} ${at}`, { at, title: DONE_TITLES[key] ?? "Marked an action as done", detail: "" });
+    else steps.set(`${key} ${at}`, { at, title: DONE_TITLES[key] ?? "Marked an action as done", detail: "", undo: [key] });
   }
   for (const [at, accounts] of autopay) {
-    steps.set(`autopay ${at}`, { at, title: "Marked autopay as set up", detail: accounts.length === 1 ? accounts[0] : plural(accounts.length, "account") });
+    steps.set(`autopay ${at}`, { at, title: "Marked autopay as set up", detail: accounts.length === 1 ? accounts[0] : plural(accounts.length, "account"), undo: accounts.map((name) => `autopay:${name}`) });
   }
 
   for (const { savedAt, account, kind } of dates) {

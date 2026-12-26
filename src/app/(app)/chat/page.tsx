@@ -1,25 +1,30 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ActionCard } from "@/components/action-card";
-import { START_OPTIONS, startChat } from "@/lib/start";
-import { useSession } from "@/lib/store";
+import { AskBox } from "@/components/ask-box";
+import { suggestQuestions } from "@/lib/assistant";
+import { createChat, useSession } from "@/lib/store";
 
 export default function NewChatPage() {
   const router = useRouter();
-  const name = useSession()?.user.name;
+  const session = useSession();
+  if (!session) return null;
+  const start = (question: string) => router.push(`/chat/${createChat(question)}`);
 
   return (
-    <div className="mx-auto flex min-h-full max-w-4xl flex-col justify-center gap-8 px-4 py-10">
+    <div className="mx-auto flex min-h-full max-w-3xl flex-col justify-center gap-6 px-4 py-10">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Hi {name}, let&apos;s work on your credit score</h1>
-        <p className="mt-3 text-lg text-muted">Where would you like to start?</p>
+        <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Hi {session.user.name}, what would you like to know?</h1>
+        <p className="mt-3 text-lg text-muted">Ask anything about your credit score, report, cards or loans.</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {START_OPTIONS.map(({ path, title, detail, cta }) => (
-          <ActionCard key={path} title={title} detail={detail} cta={cta} onClick={() => router.push(startChat(path))} />
+      <AskBox onAsk={start} autoFocus />
+      <ul aria-label="Suggested questions" className="flex flex-wrap gap-2">
+        {suggestQuestions(session).map((question) => (
+          <li key={question}>
+            <button onClick={() => start(question)} className="rounded-full border border-line bg-white px-4 py-2.5 text-left hover:border-brand hover:text-brand">{question}</button>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

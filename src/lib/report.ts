@@ -41,3 +41,7 @@ export type CreditReport = {
   accounts: Account[];
   enquiries: Enquiry[];
 };
+
+/** The newest by date, or the last one fetched if several share it. */
+export const latestReport = <T extends { data: CreditReport }>(reports: T[]) =>
+  reports.reduce<T | undefined>((best, report) => (best && best.data.date >= report.data.date ? best : report), undefined);

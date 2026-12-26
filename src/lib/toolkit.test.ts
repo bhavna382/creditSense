@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { fetchReport } from "@/server/bureau/client";
 import { CARDS, explainCard, findCards, reasonsToWait, type Answers } from "./cards";
-import { calculateEmi, isValid } from "./emi";
+import { calculateEmi, isValid, startLoan } from "./emi";
 import type { SavedReport } from "./store";
 
 const answers = (change: Partial<Answers>): Answers => ({ score: null, income: 40000, work: "Salaried", deposit: 0, ...change });
@@ -68,4 +68,10 @@ test("a longer loan has a smaller EMI but costs more", () => {
 test("impossible loans are refused", () => {
   const loan = { amount: 100000, rate: 12, months: 12 };
   for (const change of [{ amount: 0 }, { rate: 41 }, { rate: -1 }, { months: 2 }, { months: 12.5 }, { amount: NaN }]) expect(isValid({ ...loan, ...change })).toBe(false);
+});
+
+test("the calculator starts with the numbers in the link, and ignores bad ones", () => {
+  expect(startLoan({ amount: "500000", rate: "11", months: "36" })).toEqual({ amount: 500000, rate: 11, months: 36 });
+  expect(startLoan({ amount: "abc", rate: "99", months: ["1", "2"] })).toEqual({ amount: 100000, rate: 12, months: 12 });
+  expect(startLoan({ rate: "0" })).toEqual({ amount: 100000, rate: 0, months: 12 });
 });

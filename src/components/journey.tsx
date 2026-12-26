@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { formatWhen } from "@/lib/format";
-import { takenSteps } from "@/lib/progress";
-import type { SavedReport, sessionOf } from "@/lib/store";
+import { canUndo, takenSteps } from "@/lib/progress";
+import { undoDone, type SavedReport, type sessionOf } from "@/lib/store";
 import { useActions } from "./use-actions";
 
 const SHOWN = 3;
@@ -43,11 +43,12 @@ export function Journey({ session, report }: { session: NonNullable<ReturnType<t
         {recent.length ? "Your recent progress" : "Your first step"}
       </h2>
       <ol className="mt-6 flex flex-col md:flex-row">
-        {recent.map(({ at, title, detail }, index) => (
-          <Stop key={at + title + detail} mark="✓" last={index < recent.length - 1 ? "solid" : "dashed"}>
-            <p className="font-semibold">{title}</p>
-            {detail && <p className="text-sm text-muted">{detail}</p>}
-            <p className="text-sm text-muted">{formatWhen(at)}</p>
+        {recent.map((step, index) => (
+          <Stop key={step.at + step.title + step.detail} mark="✓" last={index < recent.length - 1 ? "solid" : "dashed"}>
+            <p className="font-semibold">{step.title}</p>
+            {step.detail && <p className="text-sm text-muted">{step.detail}</p>}
+            <p className="text-sm text-muted">{formatWhen(step.at)}</p>
+            {canUndo(step) && <button onClick={() => undoDone(step.undo!)} aria-label={`Undo: ${step.title}`} className="text-sm font-semibold text-brand hover:underline">Undo</button>}
           </Stop>
         ))}
         <Stop next mark={next ? "→" : "★"}>
