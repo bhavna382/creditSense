@@ -1,0 +1,82 @@
+{
+  "controlData": {
+    "success": true
+  },
+  "consumerCreditData": [
+    {
+      "tuefHeader": {
+        "headerType": "TUEF",
+        "version": "12",
+        "memberRefNo": "CIR-20261225-01054",
+        "enquiryMemberUserId": "DEMO",
+        "subjectReturnCode": 1,
+        "enquiryControlNumber": 5529036147,
+        "dateProcessed": "25122026",
+        "timeProcessed": "143218"
+      },
+      "names": [
+        {
+          "index": "N01",
+          "name": "KABIR SINGH",
+          "birthDate": "21052003",
+          "gender": "Male"
+        }
+      ],
+      "ids": [
+        {
+          "index": "I01",
+          "idType": "01",
+          "idNumber": "LMNOP4321Q"
+        }
+      ],
+      "telephones": [
+        {
+          "index": "T01",
+          "telephoneNumber": "9800000030",
+          "telephoneType": "01"
+        }
+      ],
+      "emails": [
+        {
+          "index": "C01",
+          "emailID": "kabir.singh.sample@example.com"
+        }
+      ],
+      "addresses": [
+        {
+          "index": "A01",
+          "line1": "7, GREEN PARK HOSTEL ROAD",
+          "stateCode": "29",
+          "pinCode": "560012"
+        }
+      ],
+      "scores": [
+        {
+          "scoreName": "CIBILTUSC3",
+          "scoreCardName": "08",
+          "scoreCardVersion": "10",
+          "scoreDate": "25122026",
+          "score": "-1"
+        }
+      ],
+      "accounts": [],
+      "enquiries": []
+    }
+  ],
+  "consumerSummaryData": {
+    "accountSummary": {
+      "totalAccounts": 0,
+      "overdueAccounts": 0,
+      "zeroBalanceAccounts": 0,
+      "highCreditAmount": 0,
+      "currentBalance": 0,
+      "overdueBalance": 0
+    },
+    "inquirySummary": {
+      "totalInquiry": 0,
+      "inquiryPast30Days": 0,
+      "inquiryPast12Months": 0,
+      "inquiryPast24Months": 0
+    }
+  }
+}

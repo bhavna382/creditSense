@@ -1,0 +1,193 @@
+{
+  "controlData": {
+    "success": true
+  },
+  "consumerCreditData": [
+    {
+      "tuefHeader": {
+        "headerType": "TUEF",
+        "version": "12",
+        "memberRefNo": "CIR-20261225-00841",
+        "enquiryMemberUserId": "DEMO",
+        "subjectReturnCode": 1,
+        "enquiryControlNumber": 4829105642,
+        "dateProcessed": "25122026",
+        "timeProcessed": "143218"
+      },
+      "names": [
+        {
+          "index": "N01",
+          "name": "RAHUL SHARMA",
+          "birthDate": "14081991",
+          "gender": "Male"
+        }
+      ],
+      "ids": [
+        {
+          "index": "I01",
+          "idType": "01",
+          "idNumber": "ABCDE1234F"
+        }
+      ],
+      "telephones": [
+        {
+          "index": "T01",
+          "telephoneNumber": "9800000010",
+          "telephoneType": "01"
+        }
+      ],
+      "emails": [
+        {
+          "index": "C01",
+          "emailID": "rahul.sharma.sample@example.com"
+        }
+      ],
+      "addresses": [
+        {
+          "index": "A01",
+          "line1": "FLAT 402, SILVER OAK APARTMENTS, KORAMANGALA",
+          "stateCode": "29",
+          "pinCode": "560034"
+        }
+      ],
+      "scores": [
+        {
+          "scoreName": "CIBILTUSC3",
+          "scoreCardName": "08",
+          "scoreCardVersion": "10",
+          "scoreDate": "25122026",
+          "score": "00782"
+        }
+      ],
+      "accounts": [
+        {
+          "index": "T001",
+          "memberShortName": "HDFC BANK LTD",
+          "accountNumber": "XXXXXXXX4821",
+          "accountType": "02",
+          "ownershipIndicator": 4,
+          "dateOpened": "18042021",
+          "lastPaymentDate": "05112026",
+          "dateReported": "30112026",
+          "highCreditAmount": 4500000,
+          "creditLimit": -1,
+          "currentBalance": 3485200,
+          "amountOverdue": 0,
+          "woAmountTotal": -1,
+          "settlementAmount": -1,
+          "paymentHistory": "000000000000000000000000000000000000000000000000000000000000000000000STD",
+          "paymentStartDate": "01112026",
+          "paymentEndDate": "01122024",
+          "interestRate": 8.65,
+          "paymentTenure": 240,
+          "emiAmount": 39120,
+          "paymentFrequency": "03"
+        },
+        {
+          "index": "T002",
+          "memberShortName": "ICICI BANK LTD",
+          "accountNumber": "4375XXXXXXXX9012",
+          "accountType": "10",
+          "ownershipIndicator": 1,
+          "dateOpened": "12112019",
+          "lastPaymentDate": "18112026",
+          "dateReported": "30112026",
+          "highCreditAmount": 142800,
+          "creditLimit": 350000,
+          "currentBalance": 48650,
+          "amountOverdue": 0,
+          "woAmountTotal": -1,
+          "settlementAmount": -1,
+          "paymentHistory": "000000000000000000000000000000000000000000000000000000000000000000000000",
+          "paymentStartDate": "01112026",
+          "paymentEndDate": "01122024"
+        },
+        {
+          "index": "T003",
+          "memberShortName": "SBI CARDS AND PAYMENT SERVICES LTD",
+          "accountNumber": "5241XXXXXXXX3318",
+          "accountType": "10",
+          "ownershipIndicator": 1,
+          "dateOpened": "10092023",
+          "lastPaymentDate": "20112026",
+          "dateReported": "30112026",
+          "highCreditAmount": 86400,
+          "creditLimit": 200000,
+          "currentBalance": 52600,
+          "amountOverdue": 0,
+          "woAmountTotal": -1,
+          "settlementAmount": -1,
+          "paymentHistory": "000000000000000000000000000000000000000000000000000000000000000000000XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX030XXXXXX",
+          "paymentStartDate": "01112026",
+          "paymentEndDate": "01122023"
+        },
+        {
+          "index": "T004",
+          "memberShortName": "AXIS BANK LTD",
+          "accountNumber": "AUR0098XXXX6120",
+          "accountType": "01",
+          "ownershipIndicator": 1,
+          "dateOpened": "15072018",
+          "lastPaymentDate": "05072023",
+          "dateClosed": "10072023",
+          "dateReported": "31072023",
+          "highCreditAmount": 680000,
+          "creditLimit": -1,
+          "currentBalance": 0,
+          "amountOverdue": 0,
+          "woAmountTotal": -1,
+          "settlementAmount": -1,
+          "paymentHistory": "000000000000000000000000000000000000",
+          "paymentStartDate": "01072023",
+          "paymentEndDate": "01082022",
+          "interestRate": 9.1,
+          "paymentTenure": 60,
+          "emiAmount": 14120,
+          "paymentFrequency": "03"
+        }
+      ],
+      "enquiries": [
+        {
+          "index": "I001",
+          "enquiryDate": "14082026",
+          "memberShortName": "HDFC BANK LTD",
+          "enquiryPurpose": "10",
+          "enquiryAmount": 300000
+        },
+        {
+          "index": "I002",
+          "enquiryDate": "22012025",
+          "memberShortName": "ICICI BANK LTD",
+          "enquiryPurpose": "05",
+          "enquiryAmount": 500000
+        },
+        {
+          "index": "I003",
+          "enquiryDate": "05092023",
+          "memberShortName": "SBI CARDS AND PAYMENT SERVICES LTD",
+          "enquiryPurpose": "10",
+          "enquiryAmount": 200000
+        }
+      ]
+    }
+  ],
+  "consumerSummaryData": {
+    "accountSummary": {
+      "totalAccounts": 4,
+      "overdueAccounts": 0,
+      "zeroBalanceAccounts": 1,
+      "highCreditAmount": 5409200,
+      "currentBalance": 3586450,
+      "overdueBalance": 0,
+      "recentDateOpened": "10092023",
+      "oldestDateOpened": "15072018"
+    },
+    "inquirySummary": {
+      "totalInquiry": 3,
+      "inquiryPast30Days": 0,
+      "inquiryPast12Months": 1,
+      "inquiryPast24Months": 2,
+      "recentInquiryDate": "14082026"
+    }
+  }
+}

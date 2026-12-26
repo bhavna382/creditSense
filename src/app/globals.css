@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --color-canvas: #f4f6f9;
+  --color-ink: #14213a;
+  --color-muted: #56627a;
+  --color-line: #dce1ea;
+  --color-brand: #2348c7;
+  --color-brand-soft: #e9eefc;
+  /* Status colours. Always shown with text or a symbol. */
+  --color-good: #0aac23;
+  --color-warning: #fbb315;
+  --color-serious: #f18a59;
+  --color-critical: #dc3c3d;
+}
+
+@layer base {
+  body { @apply bg-canvas text-ink antialiased; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+}

@@ -1,0 +1,229 @@
+{
+  "controlData": {
+    "success": true
+  },
+  "consumerCreditData": [
+    {
+      "tuefHeader": {
+        "headerType": "TUEF",
+        "version": "12",
+        "memberRefNo": "CIR-20261225-00977",
+        "enquiryMemberUserId": "DEMO",
+        "subjectReturnCode": 1,
+        "enquiryControlNumber": 7316420958,
+        "dateProcessed": "25122026",
+        "timeProcessed": "143218"
+      },
+      "names": [
+        {
+          "index": "N01",
+          "name": "ANANYA IYER",
+          "birthDate": "03021994",
+          "gender": "Female"
+        }
+      ],
+      "ids": [
+        {
+          "index": "I01",
+          "idType": "01",
+          "idNumber": "PQRST5678K"
+        }
+      ],
+      "telephones": [
+        {
+          "index": "T01",
+          "telephoneNumber": "9800000020",
+          "telephoneType": "01"
+        }
+      ],
+      "emails": [
+        {
+          "index": "C01",
+          "emailID": "ananya.iyer.sample@example.com"
+        }
+      ],
+      "addresses": [
+        {
+          "index": "A01",
+          "line1": "18, LAKE VIEW ROAD, JAYANAGAR",
+          "stateCode": "29",
+          "pinCode": "560041"
+        }
+      ],
+      "scores": [
+        {
+          "scoreName": "CIBILTUSC3",
+          "scoreCardName": "08",
+          "scoreCardVersion": "10",
+          "scoreDate": "25122026",
+          "score": "00642"
+        }
+      ],
+      "accounts": [
+        {
+          "index": "T001",
+          "memberShortName": "BAJAJ FINANCE LTD",
+          "accountNumber": "PL00XXXX7745",
+          "accountType": "05",
+          "ownershipIndicator": 1,
+          "dateOpened": "12012025",
+          "lastPaymentDate": "08102026",
+          "dateReported": "30112026",
+          "highCreditAmount": 300000,
+          "creditLimit": -1,
+          "currentBalance": 164500,
+          "amountOverdue": 8450,
+          "woAmountTotal": -1,
+          "settlementAmount": -1,
+          "paymentHistory": "030000000000000030000000000000000000000000000000000000000000000000",
+          "paymentStartDate": "01112026",
+          "paymentEndDate": "01022025",
+          "interestRate": 15.5,
+          "paymentTenure": 48,
+          "emiAmount": 8450,
+          "paymentFrequency": "03"
+        },
+        {
+          "index": "T002",
+          "memberShortName": "SBI CARDS AND PAYMENT SERVICES LTD",
+          "accountNumber": "5241XXXXXXXX6604",
+          "accountType": "10",
+          "ownershipIndicator": 1,
+          "dateOpened": "10092023",
+          "lastPaymentDate": "24112026",
+          "dateReported": "30112026",
+          "highCreditAmount": 171300,
+          "creditLimit": 200000,
+          "currentBalance": 156000,
+          "amountOverdue": 0,
+          "woAmountTotal": -1,
+          "settlementAmount": -1,
+          "paymentHistory": "000000000030000000000000000XXX000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "paymentStartDate": "01112026",
+          "paymentEndDate": "01122023"
+        },
+        {
+          "index": "T003",
+          "memberShortName": "ICICI BANK LTD",
+          "accountNumber": "4375XXXXXXXX2287",
+          "accountType": "10",
+          "ownershipIndicator": 1,
+          "dateOpened": "12112019",
+          "lastPaymentDate": "18112026",
+          "dateReported": "30112026",
+          "highCreditAmount": 98400,
+          "creditLimit": 150000,
+          "currentBalance": 63000,
+          "amountOverdue": 0,
+          "woAmountTotal": -1,
+          "settlementAmount": -1,
+          "paymentHistory": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "paymentStartDate": "01112026",
+          "paymentEndDate": "01122023"
+        },
+        {
+          "index": "T004",
+          "memberShortName": "QUICKRUPEE FINANCE (FICTIONAL)",
+          "accountNumber": "QR00XXXX0193",
+          "accountType": "05",
+          "ownershipIndicator": 1,
+          "dateOpened": "19082026",
+          "dateReported": "30112026",
+          "highCreditAmount": 45000,
+          "creditLimit": -1,
+          "currentBalance": 38200,
+          "amountOverdue": 0,
+          "woAmountTotal": -1,
+          "settlementAmount": -1,
+          "paymentHistory": "000000000",
+          "paymentStartDate": "01112026",
+          "paymentEndDate": "01092026",
+          "interestRate": 24,
+          "paymentTenure": 12,
+          "emiAmount": 4250,
+          "paymentFrequency": "03"
+        },
+        {
+          "index": "T005",
+          "memberShortName": "AXIS BANK LTD",
+          "accountNumber": "TW0098XXXX3051",
+          "accountType": "13",
+          "ownershipIndicator": 1,
+          "dateOpened": "15072020",
+          "lastPaymentDate": "05072023",
+          "dateClosed": "10072023",
+          "dateReported": "31072023",
+          "highCreditAmount": 85000,
+          "creditLimit": -1,
+          "currentBalance": 0,
+          "amountOverdue": 0,
+          "woAmountTotal": -1,
+          "settlementAmount": -1,
+          "paymentHistory": "000000000000000000000000000000000000",
+          "paymentStartDate": "01072023",
+          "paymentEndDate": "01082022",
+          "interestRate": 11.25,
+          "paymentTenure": 36,
+          "emiAmount": 2790,
+          "paymentFrequency": "03"
+        }
+      ],
+      "enquiries": [
+        {
+          "index": "I001",
+          "enquiryDate": "02122026",
+          "memberShortName": "HDFC BANK LTD",
+          "enquiryPurpose": "10",
+          "enquiryAmount": 200000
+        },
+        {
+          "index": "I002",
+          "enquiryDate": "21102026",
+          "memberShortName": "KOTAK MAHINDRA BANK LTD",
+          "enquiryPurpose": "05",
+          "enquiryAmount": 150000
+        },
+        {
+          "index": "I003",
+          "enquiryDate": "17082026",
+          "memberShortName": "QUICKRUPEE FINANCE (FICTIONAL)",
+          "enquiryPurpose": "05",
+          "enquiryAmount": 45000
+        },
+        {
+          "index": "I004",
+          "enquiryDate": "09072026",
+          "memberShortName": "AXIS BANK LTD",
+          "enquiryPurpose": "10",
+          "enquiryAmount": 100000
+        },
+        {
+          "index": "I005",
+          "enquiryDate": "06012025",
+          "memberShortName": "BAJAJ FINANCE LTD",
+          "enquiryPurpose": "05",
+          "enquiryAmount": 300000
+        }
+      ]
+    }
+  ],
+  "consumerSummaryData": {
+    "accountSummary": {
+      "totalAccounts": 5,
+      "overdueAccounts": 1,
+      "zeroBalanceAccounts": 1,
+      "highCreditAmount": 699700,
+      "currentBalance": 421700,
+      "overdueBalance": 8450,
+      "recentDateOpened": "19082026",
+      "oldestDateOpened": "12112019"
+    },
+    "inquirySummary": {
+      "totalInquiry": 5,
+      "inquiryPast30Days": 1,
+      "inquiryPast12Months": 4,
+      "inquiryPast24Months": 5,
+      "recentInquiryDate": "02122026"
+    }
+  }
+}
