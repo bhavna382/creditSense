@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { draftEmail, GUIDES, mailLink, track } from "@/lib/disputes";
+import { draftEmail, GUIDES, mailLink, RESOLVE_DAYS, track } from "@/lib/disputes";
 import { formatDate } from "@/lib/format";
-import { todayInIndia } from "@/lib/reminder";
+import { daysUntil, todayInIndia } from "@/lib/reminder";
 import { changeDispute, type Dispute } from "@/lib/store";
 import { CopyButton } from "./copy-button";
 
@@ -12,30 +12,37 @@ const SECONDARY = "rounded-xl border border-line px-5 py-2.5 font-semibold hover
 const LINK = "font-semibold text-brand hover:underline";
 const FIELD = "mt-1 block w-full rounded-xl border border-line bg-white px-3 py-2.5";
 
-export function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section>
-      <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
-      <div className="mt-3 space-y-4 leading-relaxed">{children}</div>
-    </section>
-  );
-}
+/** Plain numbered list, used for short advice. */
+const Steps = ({ items }: { items: string[] }) => (
+  <ol className="list-decimal space-y-2 pl-5 text-left">{items.map((item) => <li key={item}>{item}</li>)}</ol>
+);
 
-export const Steps = ({ items }: { items: string[] }) => (
-  <ol className="list-decimal space-y-2 pl-5">{items.map((item) => <li key={item}>{item}</li>)}</ol>
+/** Numbered circles joined by a line, for steps that happen in order. */
+export const Timeline = ({ items, urgent }: { items: string[]; urgent?: boolean }) => (
+  <ol>
+    {items.map((item, index) => (
+      <li key={item} className="relative flex gap-5 pb-7 last:pb-0">
+        {index < items.length - 1 && <span aria-hidden className="absolute top-9 bottom-0 left-[1.0625rem] w-0.5 bg-line" />}
+        <span aria-hidden className={`flex size-9 shrink-0 items-center justify-center rounded-full font-semibold text-white ${urgent ? "bg-critical" : "bg-brand"}`}>
+          {index + 1}
+        </span>
+        <span className="pt-1">{item}</span>
+      </li>
+    ))}
+  </ol>
 );
 
 export function ProofList({ dispute: { id, issue, proof } }: { dispute: Dispute }) {
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-line border-y border-line">
       {GUIDES[issue].proof.map((item) => (
         <li key={item}>
-          <label className="flex cursor-pointer gap-3">
+          <label className="flex cursor-pointer gap-4 py-3 hover:text-brand">
             <input
               type="checkbox"
               checked={proof.includes(item)}
               onChange={(event) => changeDispute(id, { proof: event.target.checked ? [...proof, item] : proof.filter((other) => other !== item) })}
-              className="mt-1 size-4 shrink-0 accent-brand"
+              className="mt-1 size-5 shrink-0 accent-brand"
             />
             {item}
           </label>
@@ -45,7 +52,7 @@ export function ProofList({ dispute: { id, issue, proof } }: { dispute: Dispute 
   );
 }
 
-export function EmailDraft({ dispute }: { dispute: Dispute }) {
+function EmailDraft({ dispute }: { dispute: Dispute }) {
   const { id, issue, lender, correction, email } = dispute;
   const ask = GUIDES[issue].ask!;
   const draft = draftEmail(dispute);
@@ -53,14 +60,13 @@ export function EmailDraft({ dispute }: { dispute: Dispute }) {
 
   return (
     <>
-      <p>CIBIL can only change what the lender confirms, so it helps to write to {lender} as well.</p>
       <label className="block font-medium">
         {ask.label}
         <textarea value={correction} onChange={(event) => changeDispute(id, { correction: event.target.value })} placeholder={`For example: ${ask.example}`} rows={2} className={`${FIELD} font-normal`} />
       </label>
       <label className="block font-medium">
-        Your email (click the text to edit it)
-        <textarea value={body} onChange={(event) => changeDispute(id, { email: event.target.value })} rows={16} className="mt-2 block field-sizing-content w-full border-l-4 border-line bg-white py-1 pl-5 font-normal leading-relaxed focus:border-brand" />
+        Your email (you can edit it)
+        <textarea value={body} onChange={(event) => changeDispute(id, { email: event.target.value })} rows={16} className={`${FIELD} font-normal leading-relaxed`} />
       </label>
       {email !== undefined && (
         <p className="text-sm text-muted">
@@ -79,6 +85,19 @@ export function EmailDraft({ dispute }: { dispute: Dispute }) {
   );
 }
 
+/** Optional, so the draft stays hidden until the user asks for it. */
+export function EmailLender({ dispute }: { dispute: Dispute }) {
+  const [open, setOpen] = useState(false);
+  const label = open ? "Hide the draft" : dispute.correction || dispute.email ? "Open my draft" : "Draft an email";
+  return (
+    <>
+      <p>CIBIL can only change what the lender confirms, so it can help to write to {dispute.lender} as well. We can draft the email from your report and the proof you ticked.</p>
+      <button aria-expanded={open} onClick={() => setOpen(!open)} className={open ? SECONDARY : PRIMARY}>{label}</button>
+      {open && <EmailDraft dispute={dispute} />}
+    </>
+  );
+}
+
 export function TrackerSteps({ dispute }: { dispute: Dispute }) {
   const { id, raisedOn, reference, result } = dispute;
   const today = todayInIndia();
@@ -90,7 +109,7 @@ export function TrackerSteps({ dispute }: { dispute: Dispute }) {
     return (
       <>
         <p>Once you&apos;ve complained to CIBIL or the lender, enter the date here. They have 30 days from then to resolve it.</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 text-left sm:grid-cols-2">
           <label className="text-sm font-medium">
             Date you raised it
             <input type="date" value={date} max={today} onChange={(event) => setDate(event.target.value)} className={FIELD} />
@@ -109,7 +128,15 @@ export function TrackerSteps({ dispute }: { dispute: Dispute }) {
 
   return (
     <>
-      <p className="text-xl font-semibold">{label}</p>
+      <p className="text-4xl font-bold tracking-tight">{label}</p>
+      {!result && (
+        <div aria-hidden className="mx-auto h-2 max-w-md overflow-hidden rounded-full bg-line">
+          <div
+            className={`h-full rounded-full ${state === "late" ? "bg-critical" : "bg-brand"}`}
+            style={{ width: `${Math.min(100, (daysUntil(today, raisedOn) * 100) / RESOLVE_DAYS)}%` }}
+          />
+        </div>
+      )}
       <p className="text-muted">
         You told us you raised this on {formatDate(raisedOn)}. The 30 days end on {formatDate(deadline!)}.
         {reference && ` Reference: ${reference}.`}
@@ -136,7 +163,7 @@ export function TrackerSteps({ dispute }: { dispute: Dispute }) {
           ]}
         />
       )}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-3">
         {result ? (
           <button onClick={() => changeDispute(id, { result: undefined })} className={LINK}>Change the result</button>
         ) : (

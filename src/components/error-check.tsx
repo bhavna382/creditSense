@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ISSUES, nameOf, type Flag, type Issue } from "@/lib/actions";
 import { setFlags, type SavedReport } from "@/lib/store";
+import { OtherDispute } from "./other-dispute";
 
 const PRIMARY = "rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand/90 disabled:opacity-40";
 const SECONDARY = "rounded-xl border border-line px-5 py-2.5 font-semibold hover:border-brand";
@@ -52,6 +53,7 @@ export function ErrorCheck({ report: { id, data, flags } }: { report: SavedRepor
                 <Choice key={key} name="issue" {...ISSUES[key]} checked={issue === key} onChange={() => setIssue(key)} />
               ))}
             </div>
+            <div className="mt-3"><OtherDispute /></div>
           </fieldset>
           <fieldset>
             <legend className="mb-2 font-medium">Which account?</legend>

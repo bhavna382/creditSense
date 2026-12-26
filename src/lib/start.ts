@@ -13,7 +13,7 @@ export const START_OPTIONS: { path: Path; title: string; detail: string; cta: st
     title: "I'm new to credit",
     detail: "Never had a loan or credit card? Learn how scores work and how to start safely.",
     cta: "Show me the basics",
-    reply: "Welcome! The basics of credit scores arrive in Module 7.",
+    reply: "Welcome! This guide is coming soon.",
   },
 ];
 

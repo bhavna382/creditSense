@@ -5,7 +5,7 @@ import { addDays, daysUntil } from "./reminder";
 import type { Account, CreditReport } from "./report";
 
 /** RBI's overall limit, and the time to reach the Ombudsman after it ends: R7, R23. */
-const RESOLVE_DAYS = 30;
+export const RESOLVE_DAYS = 30;
 const OMBUDSMAN_DAYS = 90;
 
 export type Result = "corrected" | "not changed" | "reported";

@@ -4,7 +4,7 @@ import type { Dispute } from "@/lib/store";
 
 const STYLE: Record<Tracker["state"], string> = {
   "to raise": "bg-amber-100 text-amber-900",
-  waiting: "bg-brand-soft text-brand",
+  waiting: "bg-white text-brand ring-1 ring-brand/30",
   late: "bg-red-100 text-red-800",
   corrected: "bg-green-100 text-green-800",
   "not changed": "bg-red-100 text-red-800",
