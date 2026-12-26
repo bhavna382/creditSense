@@ -9,7 +9,7 @@ import { GUIDES, LINKS } from "@/lib/disputes";
 import { formatDate } from "@/lib/format";
 import { changeDispute, deleteDispute, disputeCode, useSession } from "@/lib/store";
 
-const EDGE = "px-4 md:px-8";
+const EDGE = "px-5 md:px-12 lg:px-20 xl:px-28";
 const LINK = "font-semibold text-brand underline underline-offset-4";
 
 /** `band` gives the section a full-width tint, so the page has some rhythm without boxes. */
@@ -50,7 +50,7 @@ export default function DisputePage() {
 
   return (
     <div className="min-h-full bg-white leading-relaxed">
-      <div className={`${EDGE} flex items-center justify-between gap-4 border-b border-line py-3 text-sm font-semibold`}>
+      <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3 text-sm font-semibold">
         <Link href="/disputes" className="text-brand hover:underline">← All disputes</Link>
         <button onClick={remove} className="text-red-700 hover:underline">Remove this dispute</button>
       </div>
