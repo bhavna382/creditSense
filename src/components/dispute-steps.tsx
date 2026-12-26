@@ -14,7 +14,7 @@ const FIELD = "mt-1 block w-full rounded-xl border border-line bg-white px-3 py-
 
 /** Plain numbered list, used for short advice. */
 const Steps = ({ items }: { items: string[] }) => (
-  <ol className="list-decimal space-y-2 pl-5 text-left">{items.map((item) => <li key={item}>{item}</li>)}</ol>
+  <ol className="list-decimal space-y-2 pl-5">{items.map((item) => <li key={item}>{item}</li>)}</ol>
 );
 
 /** Numbered circles joined by a line, for steps that happen in order. */
@@ -85,15 +85,18 @@ function EmailDraft({ dispute }: { dispute: Dispute }) {
   );
 }
 
-/** Optional, so the draft stays hidden until the user asks for it. */
+/** Two grid items: the offer in its own column, then the draft across the full width once the user asks for it. */
 export function EmailLender({ dispute }: { dispute: Dispute }) {
   const [open, setOpen] = useState(false);
   const label = open ? "Hide the draft" : dispute.correction || dispute.email ? "Open my draft" : "Draft an email";
   return (
     <>
-      <p>CIBIL can only change what the lender confirms, so it can help to write to {dispute.lender} as well. We can draft the email from your report and the proof you ticked.</p>
-      <button aria-expanded={open} onClick={() => setOpen(!open)} className={open ? SECONDARY : PRIMARY}>{label}</button>
-      {open && <EmailDraft dispute={dispute} />}
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight">Email {dispute.lender} (optional)</h2>
+        <p className="mt-4">CIBIL can only change what the lender confirms, so it can help to write to {dispute.lender} as well. We can draft the email from your report and the proof you ticked.</p>
+        <button aria-expanded={open} onClick={() => setOpen(!open)} className={`mt-5 ${open ? `bg-white ${SECONDARY}` : PRIMARY}`}>{label}</button>
+      </div>
+      {open && <div className="space-y-5 md:col-span-2"><EmailDraft dispute={dispute} /></div>}
     </>
   );
 }
@@ -109,7 +112,7 @@ export function TrackerSteps({ dispute }: { dispute: Dispute }) {
     return (
       <>
         <p>Once you&apos;ve complained to CIBIL or the lender, enter the date here. They have 30 days from then to resolve it.</p>
-        <div className="grid gap-3 text-left sm:grid-cols-2">
+        <div className="grid max-w-3xl gap-3 sm:grid-cols-2">
           <label className="text-sm font-medium">
             Date you raised it
             <input type="date" value={date} max={today} onChange={(event) => setDate(event.target.value)} className={FIELD} />
@@ -130,7 +133,7 @@ export function TrackerSteps({ dispute }: { dispute: Dispute }) {
     <>
       <p className="text-4xl font-bold tracking-tight">{label}</p>
       {!result && (
-        <div aria-hidden className="mx-auto h-2 max-w-md overflow-hidden rounded-full bg-line">
+        <div aria-hidden className="h-2 max-w-xl overflow-hidden rounded-full bg-line">
           <div
             className={`h-full rounded-full ${state === "late" ? "bg-critical" : "bg-brand"}`}
             style={{ width: `${Math.min(100, (daysUntil(today, raisedOn) * 100) / RESOLVE_DAYS)}%` }}
@@ -163,7 +166,7 @@ export function TrackerSteps({ dispute }: { dispute: Dispute }) {
           ]}
         />
       )}
-      <div className="flex flex-wrap items-center justify-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         {result ? (
           <button onClick={() => changeDispute(id, { result: undefined })} className={LINK}>Change the result</button>
         ) : (

@@ -9,16 +9,15 @@ import { GUIDES, LINKS } from "@/lib/disputes";
 import { formatDate } from "@/lib/format";
 import { changeDispute, deleteDispute, disputeCode, useSession } from "@/lib/store";
 
-const COLUMN = "mx-auto max-w-4xl px-5";
+const EDGE = "px-4 md:px-8";
+const LINK = "font-semibold text-brand underline underline-offset-4";
 
 /** `band` gives the section a full-width tint, so the page has some rhythm without boxes. */
-function Section({ title, band, centered, children }: { title: string; band?: boolean; centered?: boolean; children: React.ReactNode }) {
+function Section({ title, band, children }: { title: string; band?: boolean; children: React.ReactNode }) {
   return (
-    <section className={band ? "bg-canvas" : ""}>
-      <div className={`${COLUMN} py-10 ${centered ? "text-center" : ""}`}>
-        <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
-        <div className="mt-5 space-y-5">{children}</div>
-      </div>
+    <section className={`${EDGE} py-8 ${band ? "bg-canvas" : ""}`}>
+      <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
+      <div className="mt-4 space-y-5">{children}</div>
     </section>
   );
 }
@@ -43,88 +42,89 @@ export default function DisputePage() {
   const { intro, proof, steps, help, ask } = GUIDES[dispute.issue];
   const reported = dispute.result === "reported";
 
+  function remove() {
+    if (!window.confirm("Remove this dispute and its email draft from this browser? This can't be undone.")) return;
+    router.replace("/disputes");
+    deleteDispute(dispute!.id);
+  }
+
   return (
-    <article className="flex min-h-full flex-col bg-white leading-relaxed">
-      <header className={ask ? "bg-brand-soft" : "bg-red-50"}>
-        <div className={`${COLUMN} py-10 text-center`}>
-          <Link href="/disputes" className="font-semibold text-brand">← All disputes</Link>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight text-balance">{ISSUES[dispute.issue].title}</h1>
-          <p className="mt-3 text-lg">{dispute.account}</p>
-          <p className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
-            <DisputeBadge dispute={dispute} />
-            Our reference: {disputeCode(dispute.id)}
-          </p>
-        </div>
-      </header>
+    <div className="min-h-full bg-white leading-relaxed">
+      <div className={`${EDGE} flex items-center justify-between gap-4 border-b border-line py-3 text-sm font-semibold`}>
+        <Link href="/disputes" className="text-brand hover:underline">← All disputes</Link>
+        <button onClick={remove} className="text-red-700 hover:underline">Remove this dispute</button>
+      </div>
 
-      <section className={`${COLUMN} w-full py-10`}>
-        <p className="text-xl leading-relaxed">{intro}</p>
-        <h2 className="mt-8 text-center text-muted">What your report from {formatDate(dispute.reportDate)} shows</h2>
-        <dl className="mt-4 flex flex-wrap justify-center gap-x-12 gap-y-5 text-center">
-          {dispute.facts.map(({ label, value }) => (
-            <div key={label} className="flex flex-col-reverse justify-end">
-              <dt className="text-sm text-muted">{label}</dt>
-              <dd className="text-xl font-bold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {ask ? (
-        <>
-          <Section band title="1. Gather your proof">
-            <p>The lender will check your word against its records, so proof makes the difference. Tick what you have.</p>
-            <ProofList dispute={dispute} />
-          </Section>
-          <Section title="2. Raise it with CIBIL">
-            <Timeline items={steps} />
-            <a href={LINKS.cibilDispute.url} target="_blank" rel="noreferrer" className="inline-block font-semibold text-brand underline underline-offset-4">Open CIBIL&apos;s dispute page</a>
-          </Section>
-          <Section band title={`3. Email ${dispute.lender} (optional)`}>
+      <article>
+        <header className={`${EDGE} grid gap-x-12 gap-y-8 py-8 md:grid-cols-2 ${ask ? "bg-brand-soft" : "bg-red-50"}`}>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-balance md:text-4xl">{ISSUES[dispute.issue].title}</h1>
+            <p className="mt-2 text-lg">{dispute.account}</p>
+            <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
+              <DisputeBadge dispute={dispute} />
+              Our reference: {disputeCode(dispute.id)}
+            </p>
+            <p className="mt-5">{intro}</p>
+            <h2 className="mt-6 font-semibold">What your report from {formatDate(dispute.reportDate)} shows</h2>
+            <dl className="mt-3 grid grid-cols-2 gap-x-8 gap-y-4">
+              {dispute.facts.map(({ label, value }) => (
+                <div key={label} className="flex flex-col-reverse justify-end">
+                  <dt className="text-sm text-muted">{label}</dt>
+                  <dd className="text-xl font-bold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          {ask ? (
             <EmailLender dispute={dispute} />
-          </Section>
-          <Section centered title="4. Track the reply">
-            <TrackerSteps dispute={dispute} />
-          </Section>
-        </>
-      ) : (
-        <Section band title="What to do now">
-          <Timeline urgent items={steps} />
-          <button
-            onClick={() => changeDispute(dispute.id, { result: reported ? undefined : "reported" })}
-            className="rounded-xl border border-line bg-white px-5 py-2.5 font-semibold hover:border-brand"
-          >
-            {reported ? "I still need to report this" : "I've reported this"}
-          </button>
-        </Section>
-      )}
+          ) : (
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">If you think it is fraud, report it today</h2>
+              <p className="mt-4">
+                Use the <a href={LINKS.cybercrime.url} target="_blank" rel="noreferrer" className={LINK}>National Cyber Crime Portal</a>, or call{" "}
+                <a href={LINKS.helpline.url} className={LINK}>1930</a>, the government&apos;s helpline for financial fraud.
+              </p>
+            </div>
+          )}
+        </header>
 
-      <p className="py-6 text-center">
-        <button
-          onClick={() => {
-            if (!window.confirm("Remove this dispute and its email draft from this browser? This can't be undone.")) return;
-            router.replace("/disputes");
-            deleteDispute(dispute.id);
-          }}
-          className="text-sm font-semibold text-red-700 hover:underline"
-        >
-          Remove this dispute
-        </button>
-      </p>
+        {ask ? (
+          <>
+            <Section title="Gather your proof">
+              <p>The lender will check your word against its records, so proof makes the difference. Tick what you have.</p>
+              <ProofList dispute={dispute} />
+            </Section>
+            <Section band title="Raise it with CIBIL">
+              <Timeline items={steps} />
+              <a href={LINKS.cibilDispute.url} target="_blank" rel="noreferrer" className={`inline-block ${LINK}`}>Open CIBIL&apos;s dispute page</a>
+            </Section>
+            <Section title="Track your reply here">
+              <TrackerSteps dispute={dispute} />
+            </Section>
+          </>
+        ) : (
+          <Section title="What to do now">
+            <Timeline urgent items={steps} />
+            <button
+              onClick={() => changeDispute(dispute.id, { result: reported ? undefined : "reported" })}
+              className="rounded-xl border border-line bg-white px-5 py-2.5 font-semibold hover:border-brand"
+            >
+              {reported ? "I still need to report this" : "I've reported this"}
+            </button>
+          </Section>
+        )}
 
-      <footer className="mt-auto bg-ink text-white">
-        <div className={`${COLUMN} py-10`}>
-          <h2 className="text-lg font-semibold">Official places to get help</h2>
-          <ul className="mt-5 grid gap-x-10 gap-y-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        <Section band title="Official places to get help">
+          <ul className="list-disc space-y-3 pl-5">
             {help.map(({ name, url, use }) => (
               <li key={url}>
-                <a href={url} target={url.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="font-semibold underline underline-offset-4">{name}</a>
-                <span className="mt-1 block text-white/75">{use}</span>
+                <a href={url} target={url.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={LINK}>{name}</a>
+                <span className="block text-muted">{use}</span>
               </li>
             ))}
           </ul>
-        </div>
-      </footer>
-    </article>
+        </Section>
+      </article>
+    </div>
   );
 }
