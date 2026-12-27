@@ -16,7 +16,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       aria-labelledby="modal-title"
       onClose={onClose}
       onClick={(event) => event.target === dialog.current && close()}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl rounded-2xl bg-white text-ink backdrop:bg-ink/40"
+      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl rounded-2xl bg-white [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin] text-ink backdrop:bg-ink/40"
     >
       <div className="space-y-5 p-6">
         <header className="flex items-start justify-between gap-4">

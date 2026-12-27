@@ -12,9 +12,9 @@ export function Section({ title, band, children }: { title: string; band?: boole
 }
 
 export const PageTitle = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <header className={`${EDGE} bg-brand-soft py-8`}>
+  <header className={`${EDGE} pt-8 md:pt-10`}>
     <h1 className="page-title">{title}</h1>
-    <p className="mt-3 text-lg">{children}</p>
+    <p className="mt-2 text-lg text-pretty text-muted">{children}</p>
   </header>
 );
 

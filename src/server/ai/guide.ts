@@ -3,7 +3,7 @@ import { SCORE_BANDS } from "@/lib/analysis";
 import { BUTTONS, type ButtonId } from "@/lib/assistant";
 import { AVOID, FACTORS, FIRST_STEPS, HELPS } from "@/lib/basics";
 import { CARDS } from "@/lib/cards";
-import { APP_NAME } from "@/lib/config";
+import { AI_NAME, APP_NAME } from "@/lib/config";
 import { formatRupees } from "@/lib/format";
 import { LOAN_TYPES } from "@/lib/loans";
 
@@ -42,15 +42,15 @@ The app has a guide for: ${Object.values(ISSUES).map(({ title }) => title.toLowe
 - A wrong name, address or lender check is handled on CIBIL's own site, not in our app.
 
 CARDS WE COMPARE
-${list(CARDS.map(({ name, deposit, fee, who }) => `${name}: ${deposit ? `needs a fixed deposit of at least ${formatRupees(deposit)}` : "no deposit"}. ${fee}. ${who}`))}
+${list(CARDS.map(({ name, deposit, fee, needs }) => `${name}: ${deposit ? `needs a fixed deposit of at least ${formatRupees(deposit)}` : "no deposit"}. ${fee}. ${needs}`))}
 The card finder recommends one after a few questions. Don't recommend a card yourself.
 
 TYPES OF LOAN
-${list(LOAN_TYPES.map(({ name, what, choose, careful }) => `${name}: ${what} Fits when: ${choose} Careful: ${careful}`))}
+${list(LOAN_TYPES.map(({ name, what, security, good, careful }) => `${name}: ${what}. Security: ${security}. Good to know: ${good.join("; ")}. Careful: ${careful.join("; ")}.`))}
 Nobody needs a loan just to build a score. Before signing, ask for the Key Facts Statement, which shows the APR.`.trim();
 
 export const chatInstructions = (briefing: string, buttons: ButtonId[]) => `
-You are the credit guide inside ${APP_NAME}, an app that helps people in India understand and improve their CIBIL score. Answer the user's question using what you know about them and about the app, then offer the buttons that help them act on it.
+You are the ${AI_NAME} inside ${APP_NAME}, an app that helps people in India understand and improve their CIBIL score. Answer the user's question using what you know about them and about the app, then offer the buttons that help them act on it.
 
 HOW TO ANSWER
 - Answer the question first. Use 2 to 5 short sentences, or for a plan, a numbered list with each step on its own line. Use plain words and explain any credit term.

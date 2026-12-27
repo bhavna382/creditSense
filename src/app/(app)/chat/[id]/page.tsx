@@ -5,9 +5,22 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AskBox } from "@/components/ask-box";
 import { ChatButtons } from "@/components/chat-buttons";
+import { Robot } from "@/components/robot";
 import { ask } from "@/lib/ask";
 import type { Session } from "@/lib/assistant";
+import { AI_NAME } from "@/lib/config";
 import { addMessage, useSession, type Chat } from "@/lib/store";
+
+/** An answer, with the robot beside it. */
+const FromExpert = ({ children }: { children: React.ReactNode }) => (
+  <div className="flex max-w-[95%] items-start gap-2.5 md:max-w-[85%]">
+    <Robot className="mt-1.5 size-9" />
+    <div className="min-w-0">
+      <span className="sr-only">{AI_NAME}:</span>
+      {children}
+    </div>
+  </div>
+);
 
 function Conversation({ chat: { id, title, messages }, session }: { chat: Chat; session: Session }) {
   const [error, setError] = useState<string | null>(null);
@@ -39,13 +52,13 @@ function Conversation({ chat: { id, title, messages }, session }: { chat: Chat; 
           role === "user" ? (
             <p key={messageId} className="ml-auto w-fit max-w-[85%] rounded-2xl bg-brand px-4 py-3 break-words whitespace-pre-line text-white">{text}</p>
           ) : (
-            <div key={messageId} className="max-w-[95%] md:max-w-[85%]">
+            <FromExpert key={messageId}>
               <p className="w-fit rounded-2xl border border-line bg-white px-4 py-3 break-words whitespace-pre-line">{text}</p>
               {buttons && <ChatButtons buttons={buttons} session={session} />}
-            </div>
+            </FromExpert>
           ),
         )}
-        {thinking && <p className="w-fit animate-pulse rounded-2xl border border-line bg-white px-4 py-3 text-muted">Thinking…</p>}
+        {thinking && <FromExpert><p className="w-fit animate-pulse rounded-2xl border border-line bg-white px-4 py-3 text-muted">Thinking…</p></FromExpert>}
         {unanswered && error && (
           <div role="alert" className="w-fit rounded-2xl border border-red-200 bg-red-50 px-4 py-3">
             <p>{error}</p>

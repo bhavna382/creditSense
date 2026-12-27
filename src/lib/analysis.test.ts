@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fetchReport } from "@/server/bureau/client";
-import { analyse, bandOf, monthsBetween } from "./analysis";
+import { analyse, bandOf, monthsBetween, toMark } from "./analysis";
 import type { Account, CreditReport } from "./report";
 
 const account = (changes: Partial<Account> = {}): Account => ({
@@ -17,7 +17,7 @@ const levels = (input: CreditReport) => Object.fromEntries(analyse(input).findin
 test("Rahul: healthy, with one old late payment", async () => {
   const rahul = await fetchReport("rahul");
   expect(levels(rahul)).toEqual({ "Payment history": "Watch", "Credit utilisation": "Good", "Age of credit": "Good", "Credit enquiries": "Good" });
-  expect(find(rahul, "Payment history").lines.join(" ")).toMatch(/one late payment, in Feb 2024.*didn't report 12 months.*1 month has a status/);
+  expect(find(rahul, "Payment history").lines.join(" ")).toMatch(/one late payment, in Feb 2024.*didn't report 12 months.*1 month is marked STD/);
   expect(find(rahul, "Credit utilisation").lines[0]).toContain("18.4%");
   expect(find(rahul, "Age of credit").lines.join(" ")).toMatch(/Axis Bank auto loan, now closed.*ICICI Bank credit card open/);
   expect(find(rahul, "Age of credit").stats[0].value).toBe("8 years and 5 months");
@@ -116,6 +116,14 @@ test("an empty report has nothing to judge", () => {
   const empty = analyse(report({ score: null, accounts: [] }));
   expect(empty.findings.filter(({ level }) => level === "Not applicable")).toHaveLength(3);
   expect(empty.findings.at(-1)).toMatchObject({ factor: "Total debt", stats: [] });
+});
+
+test("STD is shown as a good status, and never as on time or a question mark", () => {
+  expect(toMark("STD")).toEqual({ status: "standard", text: "STD" });
+  expect(toMark("ABC")).toEqual({ status: "unclear", text: "ABC" });
+  const { level, lines } = find(report({ accounts: [account({ history: [{ month: "2026-11", code: "STD" }, { month: "2026-10", code: "ABC" }] })] }), "Payment history");
+  expect(level).toBe("Good");
+  expect(lines.join(" ")).toMatch(/1 month is marked STD.*good status.*within 90 days.*1 month has a code we don't recognise/);
 });
 
 test("months are counted in full", () => {

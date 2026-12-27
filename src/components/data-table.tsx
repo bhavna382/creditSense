@@ -3,6 +3,7 @@ import { formatPercent } from "@/lib/format";
 
 const MARK: Record<PaymentMark["status"], string> = {
   "on time": "bg-green-100 text-green-800",
+  standard: "bg-green-100 text-green-800",
   late: "bg-critical text-white",
   unclear: "bg-amber-100 text-amber-900",
   "not reported": "text-muted",
@@ -12,7 +13,8 @@ const MARK: Record<PaymentMark["status"], string> = {
 const meterStyle = (percent: number) =>
   percent > 50 ? ["bg-critical", "bg-red-100"] : percent > 30 ? ["bg-warning", "bg-amber-100"] : ["bg-good", "bg-green-100"];
 
-const labelOf = ({ status, text }: PaymentMark) => (status === "late" && Number(text) ? `${text} days late` : status);
+const labelOf = ({ status, text }: PaymentMark) =>
+  status === "late" && Number(text) ? `${text} days late` : status === "standard" ? "Standard: paid within 90 days" : status === "unclear" ? `${text}: a code we don't recognise` : status;
 
 function CellContent({ cell }: { cell: Cell }) {
   if (typeof cell === "string") return cell;
@@ -117,7 +119,7 @@ export function DataTable({ caption, table: { columns, rows, total } }: { captio
           )}
         </table>
       </div>
-      {legend && <p className="mt-2 text-sm text-muted">✓ on time · red number = days late · ? no exact days given · – not reported</p>}
+      {legend && <p className="mt-2 text-sm text-muted">✓ on time · red number = days late · STD = Standard, paid within 90 days · – not reported</p>}
     </>
   );
 }

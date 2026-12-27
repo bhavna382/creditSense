@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { AskButton } from "@/components/ask-button";
 import { Icon } from "@/components/icons";
 import { BottomTabs, TopTabs } from "@/components/nav-tabs";
 import { APP_NAME } from "@/lib/config";
@@ -12,7 +13,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const state = useAppState();
   const user = useSession()?.user;
   const router = useRouter();
-  const pathname = usePathname();
   const signedOut = state !== null && !user;
 
   useEffect(() => {
@@ -47,12 +47,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="relative min-h-0 flex-1 overflow-y-auto">{children}</main>
-      {/* The Chats tab has its own question box. */}
-      {!pathname.startsWith("/chat") && pathname !== "/home/chats" && (
-        <Link href="/chat" className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 rounded-full bg-brand px-5 py-3 font-semibold text-white shadow-lg ring-2 ring-white hover:bg-[#1a3798] md:right-8 md:bottom-6">
-          <span aria-hidden>✦ </span>Ask AI
-        </Link>
-      )}
+      <AskButton />
       <BottomTabs />
     </div>
   );

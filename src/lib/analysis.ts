@@ -2,7 +2,7 @@ import { formatDate, formatLender, formatMonth, formatPercent, formatRupees, joi
 import type { Account, CreditReport } from "./report";
 
 export type Level = "Fix" | "Watch" | "Good" | "Not applicable";
-export type PaymentMark = { status: "on time" | "late" | "unclear" | "not reported"; text: string };
+export type PaymentMark = { status: "on time" | "standard" | "late" | "unclear" | "not reported"; text: string };
 export type Cell = string | { percent: number } | PaymentMark;
 export type Table = { columns: { label: string; right?: boolean; /** Holds payment marks, so it is narrow and centred. */ marks?: boolean }[]; rows: Cell[][]; total?: Cell[] };
 export type Finding = {
@@ -68,7 +68,8 @@ export const isLate = (code: string) => code === "SMA" || isSerious(code) || (is
 export function toMark(code = "XXX"): PaymentMark {
   if (isLate(code)) return { status: "late", text: isNumber(code) ? String(Number(code)) : code };
   if (code === "000") return { status: "on time", text: "✓" };
-  return code === "XXX" ? { status: "not reported", text: "–" } : { status: "unclear", text: "?" };
+  if (code === "STD") return { status: "standard", text: code };
+  return code === "XXX" ? { status: "not reported", text: "–" } : { status: "unclear", text: code };
 }
 
 /** One row per account, one column per month, for the same months that count as recent. */
@@ -96,7 +97,8 @@ function checkPayments({ accounts, date }: CreditReport): Finding {
   const late = months.filter(({ code }) => isLate(code));
   const recent = late.filter(({ month }) => monthsBetween(`${month}-01`, `${date.slice(0, 7)}-01`) < LIMITS.recentLateMonths);
   const missing = months.filter(({ code }) => code === "XXX").length;
-  const unclear = months.filter((item) => !isNumber(item.code) && item.code !== "XXX" && !late.includes(item)).length;
+  const standard = months.filter(({ code }) => code === "STD").length;
+  const unclear = months.filter(({ code }) => toMark(code).status === "unclear").length;
   const overdue = accounts.filter((account) => account.overdue > 0);
   const unpaid = accounts.filter((account) => account.writtenOff || account.settled);
 
@@ -121,7 +123,8 @@ function checkPayments({ accounts, date }: CreditReport): Finding {
   lines.push(advice);
 
   if (missing) lines.push(`Lenders didn't report ${plural(missing, "month")}, so we can't say whether ${missing === 1 ? "it was" : "they were"} on time.`);
-  if (unclear) lines.push(`${plural(unclear, "month")} ${unclear === 1 ? "has" : "have"} a status without exact days, so we haven't counted ${unclear === 1 ? "it" : "them"} as late or on time.`);
+  if (standard) lines.push(`${plural(standard, "month")} ${standard === 1 ? "is" : "are"} marked STD (Standard). This is a good status. It means the payment was made within 90 days.`);
+  if (unclear) lines.push(`${plural(unclear, "month")} ${unclear === 1 ? "has" : "have"} a code we don't recognise, so we haven't counted ${unclear === 1 ? "it" : "them"} as late or on time.`);
 
   return {
     factor: "Payment history",

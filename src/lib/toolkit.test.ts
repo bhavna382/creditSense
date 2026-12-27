@@ -4,24 +4,41 @@ import { CARDS, explainCard, findCards, reasonsToWait, type Answers } from "./ca
 import { calculateEmi, isValid, startLoan } from "./emi";
 import type { SavedReport } from "./store";
 
-const answers = (change: Partial<Answers>): Answers => ({ score: null, income: 40000, work: "Salaried", deposit: 0, ...change });
+const answers = (change: Partial<Answers>): Answers => ({ score: null, age: 21, income: 40000, work: "Salaried", deposit: 0, ...change });
 const best = (change: Partial<Answers>) => findCards(answers(change)).map(({ id }) => id);
 const saved = async (user: "rahul" | "ananya" | "kabir", flags?: SavedReport["flags"], after?: string) => ({ data: await fetchReport(user, after), flags }) as SavedReport;
 
-test("a new user gets the cheapest card their deposit covers", () => {
-  expect(best({ deposit: 9999 })).toEqual([]);
-  expect(best({ deposit: 10000 })).toEqual(["kotak-dream"]);
-  expect(best({ deposit: 20000 })).toEqual(["idfc-wow", "kotak-dream"]);
-  expect(best({ deposit: 50000 })).toEqual(["idfc-wow", "sbi-unnati", "icici-platinum", "kotak-dream"]);
+test("a new user first sees the card with the largest deposit they can cover", () => {
+  const small = ["suryoday-platinum", "utkarsh-supercard"];
+  expect(best({ deposit: 0 })).toEqual([]);
+  expect(best({ deposit: 1000 })).toEqual(small);
+  expect(best({ deposit: 10000 })).toEqual(["kotak-dream", ...small]);
+  expect(best({ deposit: 15000 })).toEqual(["hdfc-pixel-go", "kotak-dream", ...small]);
+  expect(best({ deposit: 20000 })).toEqual(["idfc-wow", "hdfc-pixel-go", "kotak-dream", ...small]);
+  expect(best({ deposit: 50000 })).toEqual(["icici-platinum", "sbi-unnati", "idfc-wow", "hdfc-pixel-go", "kotak-dream", ...small]);
 });
 
 test("cards without a deposit need a high score and enough income", () => {
-  expect(best({ score: 782 })).toEqual(["idfc-millennia", "sbi-simplysave", "icici-amazon"]);
-  expect(best({ score: 782, income: 25000 })).toEqual(["idfc-millennia", "sbi-simplysave"]);
-  expect(best({ score: 782, income: 24999 })).toEqual(["sbi-simplysave"]);
+  expect(best({ score: 782 })).toEqual(["idfc-millennia", "icici-platinum-chip", "sbi-simplysave", "icici-amazon"]);
+  expect(best({ score: 782, income: 25000 })).toEqual(["idfc-millennia", "icici-platinum-chip", "sbi-simplysave"]);
+  expect(best({ score: 782, income: 20000 })).toEqual(["icici-platinum-chip", "sbi-simplysave"]);
+  expect(best({ score: 782, income: 1 })).toEqual(["sbi-simplysave"]);
   expect(best({ score: 749 })).toEqual([]);
   expect(best({ score: 782, income: 0 })).toEqual([]);
-  expect(best({ score: 782, work: "Student" })).toEqual([]);
+});
+
+test("only an answer that breaks a published condition hides a card", () => {
+  expect(best({ score: 782, work: "Student" })).toEqual(["idfc-millennia", "sbi-simplysave", "icici-amazon"]);
+  expect(best({ score: 782, age: 18 })).not.toContain("icici-platinum-chip");
+  expect(best({ score: 782, age: 18 })).toContain("idfc-millennia");
+  expect(best({ score: 782, age: 66 })).not.toContain("icici-platinum-chip");
+  expect(best({ score: 782, age: 0, deposit: 50000 })).toEqual([]);
+});
+
+test("not being sure of a score hides nothing, but deposit cards come first", () => {
+  expect(best({ score: "unsure" })).toEqual(best({ score: 782 }));
+  expect(best({ score: "unsure", deposit: 20000 })[0]).toBe("idfc-wow");
+  expect(best({ score: 782, deposit: 20000 })[0]).toBe("idfc-millennia");
 });
 
 test("a card that is only by invitation is never the recommended one while another fits", () => {
@@ -30,9 +47,9 @@ test("a card that is only by invitation is never the recommended one while anoth
 
 test("the reason matches the user's situation", () => {
   const wow = CARDS.find(({ id }) => id === "idfc-wow")!;
-  expect(explainCard(wow, answers({}))).toContain("may not have a score yet");
+  expect(explainCard(wow, answers({}))).toContain("don't have a score yet");
   expect(explainCard(wow, answers({ score: 668 }))).toContain("below 750");
-  expect(explainCard(CARDS.find(({ id }) => id === "idfc-millennia")!, answers({ score: 782 }))).toContain("You also meet the income");
+  expect(explainCard(CARDS.find(({ id }) => id === "idfc-millennia")!, answers({ score: 782 }))).toContain("You meet the income");
   const noIncomeRule = explainCard(CARDS.find(({ id }) => id === "sbi-simplysave")!, answers({ score: 782 }));
   expect(noIncomeRule).toContain("doesn't publish a minimum income");
   expect(noIncomeRule).not.toContain("no yearly fee");

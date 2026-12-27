@@ -4,7 +4,7 @@ type Link = { name: string; url: string; use: string };
 /** R3 */
 export const FACTORS: Point[] = [
   { title: "Paying on time", detail: "Every loan and card payment is reported. Late ones can stay visible for up to three years." }, // R17
-  { title: "How much of your limit you use", detail: "On a card with a ₹20,000 limit, try to stay below about ₹6,000." }, // R1
+  { title: "How much of your limit you use", detail: "Try to stay below about 30%. On a card with a ₹20,000 limit, that is ₹6,000." }, // R1
   { title: "How long you've had credit", detail: "A longer history helps. It grows by itself, so there is no need to rush." },
   { title: "How often you apply", detail: "Lenders check your report each time. Many checks close together can lower your score." }, // R4
 ];

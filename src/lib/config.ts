@@ -1,1 +1,3 @@
-export const APP_NAME = "Credit Coach";
+export const APP_NAME = "CreditSense";
+/** What the chat calls itself. */
+export const AI_NAME = "AI expert";
