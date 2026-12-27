@@ -19,7 +19,6 @@ export const FIRST_STEPS: Point[] = [
 
 export const HELPS = ["Paying every bill in full and on time", "Keeping your oldest card open", "Applying only when you need credit", "Checking your report for mistakes"]; // R5
 export const AVOID = [
-  "Taking a loan only to build a score",
   "Applying to several banks at once",
   "Withdrawing cash with a credit card",
   "Paying anyone who promises to raise your score",

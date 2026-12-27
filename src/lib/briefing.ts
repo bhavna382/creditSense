@@ -39,7 +39,7 @@ export function briefing(session: Session, today: string): string {
 
   const { data } = report;
   const { summary, findings } = analyse(data);
-  const { todo } = nextSteps(report, disputes, today);
+  const { plan } = nextSteps(report, disputes, today);
   const unchecked = data.accounts.length > 0 && !report.checked;
   const wait = reasonsToWait(report, disputes, today);
   const recent = data.enquiries.filter(({ date }) => monthsBetween(date, data.date) < LIMITS.enquiryMonths);
@@ -52,7 +52,7 @@ export function briefing(session: Session, today: string): string {
     data.accounts.length > 0 && `Our analysis: ${summary}\n${list(findings.map(({ factor, lines }) => `${factor}: ${lines.join(" ")}`))}`,
     `Accounts:\n${list(data.accounts.map((account) => describeAccount(account, isDisputed(nameOf(account), data.date, disputes))))}`,
     `Lenders that checked the report in the last ${LIMITS.enquiryMonths} months:\n${list(recent.map(({ lender, purpose, date }) => `${formatLender(lender)}, ${purpose}, ${formatDate(date)}`))}`,
-    `Next steps from our rules, most important first:\n${list([...(unchecked ? [CHECK_FIRST] : []), ...todo.map(({ id, title, value, detail, accounts }) => `button "${id}": ${title}${value ? `, ${value}` : ""}. ${detail}${accounts.some(({ note }) => note) ? ` ${accounts.map(({ name, note }) => `${name}: ${note}`).join("; ")}.` : ""}`)])}`,
+    `What is hurting the score and the next steps, from our rules, most important first:\n${list([...(unchecked ? [CHECK_FIRST] : []), ...plan.map(({ id, title, value, detail, accounts }) => `button "${id}": ${title}${value ? `, ${value}` : ""}. ${detail}${accounts.some(({ note }) => note) ? ` ${accounts.map(({ name, note }) => `${name}: ${note}`).join("; ")}.` : ""}`)])}`,
     wait.length > 0 && `Reasons to wait before applying for any new card or loan:\n${list(wait)}`,
     `Done by the user lately:\n${list(takenSteps(session).slice(0, 8).map(({ title, detail, at }) => `${title}${detail ? `, ${detail}` : ""}, ${formatDate(at.slice(0, 10))}`))}`,
     dates.length > 0 && `Saved dates:\n${list(dates.map(({ account, kind, day }) => `${account}: ${kind} is day ${day} of each month`))}`,

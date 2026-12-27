@@ -32,6 +32,10 @@ test("only steps the user marked can be undone, and only for a day", () => {
   expect(canUndo(fetched, new Date(at(3)))).toBe(false);
 });
 
+test("reading what hurts the score counts as a step, but never as a payment", () => {
+  expect(titles({ reports: [report({ doneAt: { overdue: at(1), utilisation: at(2) } })] })).toEqual(["Reviewed your card use", "Reviewed your overdue payment"]);
+});
+
 test("a dispute is one step that shows how far it got", () => {
   expect(titles({ disputes: [dispute({ raisedOn: "2026-12-20" })] })).toEqual(["Raised a dispute"]);
   expect(titles({ disputes: [dispute({ raisedOn: "2026-12-20", result: "corrected" })] })).toEqual(["Got a mistake corrected"]);

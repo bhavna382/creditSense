@@ -17,10 +17,8 @@ test("Ananya: overdue first, then card use", async () => {
   const { act } = await load();
   const actions = act();
   expect(ids(actions)).toEqual(["overdue", "utilisation", "autopay", "reminders"]);
-  expect(actions[0]).toMatchObject({ value: "₹8,450", accounts: [{ note: "₹8,450" }] });
-  expect(actions[0].steps[0]).toContain("Choose loan repayment.");
-  expect(actions[1].value).toBe("₹1,14,000");
-  expect(actions[1].accounts.map(({ note }) => note)).toEqual(["Pay ₹96,000", "Pay ₹18,000"]);
+  expect(actions[0]).toMatchObject({ value: "₹8,450", accounts: [{ note: "₹8,450 overdue" }] });
+  expect(actions[1].accounts.map(({ note }) => note)).toEqual(["78% used", "42% used"]);
   expect(actions[2].accounts).toHaveLength(4);
 });
 
@@ -31,7 +29,7 @@ test("Rahul has nothing urgent, and Kabir has nothing at all", async () => {
 
 const raisedOn = "2026-12-20";
 
-test("never asks for an overdue amount, autopay or a reminder on a disputed account", async () => {
+test("never mentions an overdue amount, autopay or a reminder on a disputed account", async () => {
   const { act, bajaj } = await load();
   const actions = act({ account: bajaj, raisedOn });
   expect(ids(actions)).toEqual(["utilisation", "autopay", "reminders"]);
@@ -39,9 +37,9 @@ test("never asks for an overdue amount, autopay or a reminder on a disputed acco
   expect(ids(act({ account: "Personal or contact details", raisedOn }))[0]).toBe("overdue");
 });
 
-test("a disputed card leaves the payment plan", async () => {
+test("a disputed card is left out of high card use", async () => {
   const { act, sbi, icici } = await load();
-  expect(act({ account: sbi, raisedOn }).find(({ id }) => id === "utilisation")!.value).toBe("₹18,000");
+  expect(act({ account: sbi, raisedOn }).find(({ id }) => id === "utilisation")!.accounts.map(({ name }) => name)).toEqual([icici]);
   expect(ids(act({ account: sbi, raisedOn }, { account: icici, raisedOn }))).not.toContain("utilisation");
 });
 

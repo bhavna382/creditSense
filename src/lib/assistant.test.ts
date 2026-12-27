@@ -36,6 +36,10 @@ test("the briefing follows our next steps and the user's answers", async () => {
   expect(nothing).toContain("hasn't fetched");
 });
 
+test("the chat still knows what is hurting the score after the user has seen it", async () => {
+  expect(briefing(await session("ananya", { checked: true, done: ["overdue", "autopay"] }), TODAY)).toMatch(/button "overdue"(?![^]*button "autopay")/);
+});
+
 test("only buttons that work for this user are offered", async () => {
   expect(availableButtons({ ...(await session("ananya")), reports: [] })).toEqual(["fetch", "dispute", "cards", "emi", "loans", "basics"]);
   expect(availableButtons(await session("ananya"))).toEqual(expect.arrayContaining(["overdue", "utilisation", "dispute", "report"]));

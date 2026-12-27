@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { ActionId } from "@/lib/actions";
+import { isInfo, type ActionId } from "@/lib/actions";
 import { formatWhen } from "@/lib/format";
 import { canUndo, takenSteps, type Step } from "@/lib/progress";
 import { undoDone, type SavedReport, type sessionOf } from "@/lib/store";
@@ -42,6 +42,7 @@ export function Journey({ session, report }: { session: NonNullable<ReturnType<t
       : !report.checked
         ? { icon: "report" as const, title: "Check your report for mistakes", cta: "Check now", go: () => router.push("/home/report#error-check") }
         : todo[0] && { icon: ACTION_ICON[todo[0].id], title: todo[0].title, cta: todo[0].cta, go: () => open(todo[0].id) };
+  const label = !next ? "All done for now" : next.title === todo[0]?.title && isInfo(todo[0].id) ? "What is hurting your score" : "Next step";
 
   return (
     <section aria-labelledby="journey" className="rounded-2xl border border-line bg-white p-5 md:p-6">
@@ -53,7 +54,7 @@ export function Journey({ session, report }: { session: NonNullable<ReturnType<t
         <li className="flex min-w-0 flex-1 flex-wrap items-center gap-4 rounded-2xl bg-brand-soft p-5">
           <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white"><Icon name={next ? next.icon : "check"} className="size-[22px]" /></span>
           <div className="min-w-40 flex-1">
-            <p className="text-sm font-semibold text-brand">{next ? "Next step" : "All done for now"}</p>
+            <p className="text-sm font-semibold text-brand">{label}</p>
             <p className="subheading leading-snug">{next ? next.title : "Refresh your score in a month or so"}</p>
           </div>
           {next && <button onClick={next.go} className="rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand/90">{next.cta}</button>}

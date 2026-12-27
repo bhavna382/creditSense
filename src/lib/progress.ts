@@ -9,8 +9,8 @@ export const canUndo = ({ at, undo }: Step, now = new Date()) => Boolean(undo) &
 
 /** We only know what the user told us, so nothing here claims a payment was made. */
 const DONE_TITLES: Record<string, string> = {
-  overdue: "Marked overdue amount as paid",
-  utilisation: "Marked card payment as done",
+  overdue: "Reviewed your overdue payment",
+  utilisation: "Reviewed your card use",
   reminders: "Marked reminders as set up",
 };
 
