@@ -4,7 +4,7 @@
 
 Most people only see their score as a number. They don't know what is lowering it, whether their report is correct, or what to do first. CreditSense explains the report in plain language, helps the user check it for mistakes, and shows one next step at a time.
 
-**Live app:** _link coming soon_
+**Live app:** [CreditSense](https://credit-sense-mu.vercel.app/)
 
 ![Dashboard with the credit score, profile and next step](screenshots/dashboard.jpg)
 
