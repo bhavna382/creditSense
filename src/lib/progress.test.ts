@@ -10,7 +10,7 @@ const titles = (input: Partial<Parameters<typeof takenSteps>[0]>) => takenSteps(
 
 test("steps are newest first, and data saved before times were kept is skipped", () => {
   const dates = [{ account: "Loan (1)", kind: "due date", savedAt: at(5) }, { account: "Card (2)", kind: "due date" }] as PaymentDate[];
-  expect(titles({ reports: [report({ fetchedAt: at(1), done: ["overdue"] })], dates, disputes: [dispute({})] })).toEqual(["Saved a due date", "Started a dispute", "Checked your credit report"]);
+  expect(titles({ reports: [report({ fetchedAt: at(1), done: ["overdue"] })], dates, disputes: [dispute({})] })).toEqual(["Saved a due date", "Raised a dispute", "Checked your credit report"]);
 });
 
 test("the same report and carried-over actions count once", () => {
@@ -33,9 +33,9 @@ test("only steps the user marked can be undone, and only for a day", () => {
 });
 
 test("a dispute is one step that shows how far it got", () => {
-  expect(titles({ disputes: [dispute({ raisedOn: "2026-12-20", progressAt: at(8) })] })).toEqual(["Raised a dispute"]);
+  expect(titles({ disputes: [dispute({ raisedOn: "2026-12-20" })] })).toEqual(["Raised a dispute"]);
   expect(titles({ disputes: [dispute({ raisedOn: "2026-12-20", result: "corrected" })] })).toEqual(["Got a mistake corrected"]);
-  expect(titles({ disputes: [dispute({ result: "reported" })] })).toEqual(["Reported an unknown account"]);
+  expect(titles({ disputes: [dispute({ result: "not changed" })] })).toEqual(["Got a dispute reply"]);
 });
 
 test("times say Today only for today", () => {

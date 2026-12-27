@@ -1,6 +1,6 @@
 import { Bricolage_Grotesque } from "next/font/google";
 
-/** A bolder font for the titles of the reading pages: credit basics and loan types. */
+/** A bolder font for the titles of the reading pages: credit basics, loan types and disputes. */
 export const display = Bricolage_Grotesque({ subsets: ["latin"] });
 export const GUIDE_HEADING = `${display.className} text-2xl font-bold tracking-tight md:text-3xl`;
 export const GUIDE_SUBHEADING = "text-xl font-semibold";

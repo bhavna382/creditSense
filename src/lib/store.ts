@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
-import { isHabit, nameOf, type Flag } from "./actions";
+import { isHabit } from "./actions";
 import type { Button } from "./assistant";
 import { DEMO_USERS, isDemoUser, type DemoUserId } from "./demo-users";
-import { describeDispute, findDispute, type DisputeFacts, type DisputeProgress } from "./disputes";
+import type { DisputeDetails } from "./disputes";
 import { latestReport, type CreditReport } from "./report";
 
 export { latestReport };
@@ -13,8 +13,8 @@ export type SavedReport = {
   id: string;
   userId: DemoUserId;
   data: CreditReport;
-  /** What the user says is wrong. Empty means nothing is wrong, and missing means they haven't answered. */
-  flags?: Flag[];
+  /** The user has checked it for mistakes: they said it looks right, or raised a dispute. */
+  checked?: boolean;
   /** See `doneKeys` in actions.ts. */
   done?: string[];
   doneAt?: Record<string, string>;
@@ -24,7 +24,7 @@ export type SavedReport = {
 };
 /** A day the user entered. It repeats monthly and isn't tied to one report, so it stays when a newer report arrives. */
 export type PaymentDate = { userId: DemoUserId; account: string; kind: "due date" | "statement date"; day: number; emi?: number | null; savedAt?: string };
-export type Dispute = { id: string; userId: DemoUserId; createdAt: string } & DisputeFacts & DisputeProgress;
+export type Dispute = { id: string; userId: DemoUserId; createdAt: string } & DisputeDetails;
 export type AppState = { userId: DemoUserId | null; messages: Message[]; reports: SavedReport[]; dates: PaymentDate[]; disputes: Dispute[] };
 
 export const STORAGE_KEY = "credit-coach:v2";
@@ -34,13 +34,16 @@ let state: AppState | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
+/** Older versions kept a list of problems with the report. Only an empty one means it was checked and fine. */
+const readReport = ({ flags, ...report }: SavedReport & { flags?: unknown[] }): SavedReport => (flags?.length === 0 ? { ...report, checked: true } : report);
+
 /** Falls back to an empty state if the saved data is missing or damaged. */
 export function parseState(raw: string | null): AppState {
   try {
     const { userId, reports, messages, dates, disputes } = JSON.parse(raw ?? "null");
     if (!Array.isArray(reports)) return EMPTY;
     const list = (value: unknown) => (Array.isArray(value) ? value : []);
-    return { userId: isDemoUser(userId) ? userId : null, reports, messages: list(messages), dates: list(dates), disputes: list(disputes) };
+    return { userId: isDemoUser(userId) ? userId : null, reports: reports.map(readReport), messages: list(messages), dates: list(dates), disputes: list(disputes).filter((item) => item?.raisedOn) };
   } catch {
     return EMPTY;
   }
@@ -106,21 +109,14 @@ export const saveAnswer = ({ id, userId }: Message, text: string, buttons: Butto
 
 export const clearChat = () => update((current) => ({ ...current, messages: current.messages.filter(({ userId }) => userId !== current.userId) }));
 
-/** Keeps the user's answers when their next report arrives, so an account they called wrong never asks for money again. */
-function carryOver(current: AppState, userId: DemoUserId, data: CreditReport): Pick<SavedReport, "flags" | "done" | "doneAt"> {
-  const mine = <T extends { userId: DemoUserId }>(items: T[]) => items.filter((item) => item.userId === userId);
-  const previous = latestReport(mine(current.reports));
+/** Keeps the user's answers if the same report arrives again. A newer one has to be checked again. */
+function carryOver(current: AppState, userId: DemoUserId, data: CreditReport): Pick<SavedReport, "checked" | "done" | "doneAt"> {
+  const previous = latestReport(current.reports.filter((item) => item.userId === userId));
   if (!previous) return {};
-  const { flags, done, doneAt } = previous;
-  if (previous.data.date === data.date) return { flags, done, doneAt };
+  const { checked, done, doneAt } = previous;
+  if (previous.data.date === data.date) return { checked, done, doneAt };
 
-  const kept = (flags ?? []).flatMap((flag) => {
-    const facts = describeDispute(previous.data, flag);
-    const account = data.accounts.find((item) => nameOf(item) === facts.account);
-    return account && findDispute(mine(current.disputes), facts)?.result !== "corrected" ? [{ ...flag, accountId: account.id }] : [];
-  });
   return {
-    flags: kept.length ? kept : undefined,
     done: done?.filter(isHabit),
     doneAt: doneAt && Object.fromEntries(Object.entries(doneAt).filter(([key]) => isHabit(key))),
   };
@@ -145,12 +141,7 @@ export const refreshReport = (userId: DemoUserId, data: CreditReport) =>
 const changeReport = (id: string, change: (report: SavedReport) => Partial<SavedReport>) =>
   update((current) => ({ ...current, reports: current.reports.map((report) => (report.id === id ? { ...report, ...change(report) } : report)) }));
 
-export const setFlags = (reportId: string, flags?: Flag[]) => changeReport(reportId, () => ({ flags }));
-
-export const isSameFlag = (a: Flag, b: Flag) => a.accountId === b.accountId && a.issue === b.issue;
-
-export const addFlag = (reportId: string, flag: Flag) =>
-  changeReport(reportId, ({ flags = [] }) => ({ flags: [...flags.filter((item) => !isSameFlag(item, flag)), flag] }));
+export const markChecked = (reportId: string) => changeReport(reportId, () => ({ checked: true }));
 
 export const setDone = (reportId: string, keys: string[], isDone: boolean) =>
   changeReport(reportId, ({ done = [], doneAt = {} }) => {
@@ -185,22 +176,19 @@ export const saveDate = (date: Omit<PaymentDate, "userId" | "savedAt">) =>
 export const removeDate = (date: PaymentDate) =>
   update((current) => ({ ...current, dates: current.dates.filter((item) => !isSameDate(item, date, current.userId)) }));
 
-/** Returns the dispute's ID. Opens the existing one if the same problem is already being handled. */
-export function openDispute(facts: DisputeFacts): string {
-  const { userId, disputes } = getState();
-  if (!userId) throw new Error("Sign in before opening a dispute");
-  const existing = findDispute(disputes.filter((item) => item.userId === userId), facts);
-  if (existing) return existing.id;
-  const dispute: Dispute = { ...facts, id: newId(), userId, createdAt: new Date().toISOString(), proof: [], correction: "" };
+/** Starts the countdown and returns its ID. Someone with a dispute has checked their report. */
+export function addDispute(details: Pick<DisputeDetails, "account" | "raisedOn" | "reference">): string {
+  const { userId, reports } = getState();
+  if (!userId) throw new Error("Sign in before adding a dispute");
+  const dispute: Dispute = { ...details, id: newId(), userId, createdAt: new Date().toISOString() };
   update((current) => ({ ...current, disputes: [dispute, ...current.disputes] }));
+  const report = latestReport(reports.filter((item) => item.userId === userId));
+  if (report) markChecked(report.id);
   return dispute.id;
 }
 
-export const changeDispute = (id: string, change: Partial<DisputeProgress>) =>
-  update((current) => {
-    const stamp = "raisedOn" in change || "result" in change ? { progressAt: new Date().toISOString() } : {};
-    return { ...current, disputes: current.disputes.map((item) => (item.id === id ? { ...item, ...change, ...stamp } : item)) };
-  });
+export const setDisputeResult = (id: string, result: DisputeDetails["result"]) =>
+  update((current) => ({ ...current, disputes: current.disputes.map((item) => (item.id === id ? { ...item, result, progressAt: new Date().toISOString() } : item)) }));
 
 export const deleteDispute = (id: string) =>
   update((current) => ({ ...current, disputes: current.disputes.filter((item) => item.id !== id) }));
@@ -211,6 +199,3 @@ export const deleteMyData = () =>
     const others = <T extends { userId: DemoUserId }>(items: T[]) => items.filter((item) => item.userId !== current.userId);
     return { ...current, messages: others(current.messages), reports: others(current.reports), dates: others(current.dates), disputes: others(current.disputes) };
   });
-
-/** Our own reference, only for use inside this app. CIBIL gives the official one. */
-export const disputeCode = (id: string) => `CC-${id.slice(0, 6).toUpperCase()}`;

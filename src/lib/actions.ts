@@ -1,15 +1,7 @@
 import { describe, isOpen, LIMITS, payToReachTarget } from "./analysis";
+import { isDisputed, track, type DisputeDetails } from "./disputes";
 import { formatRupees, joinWords, plural } from "./format";
 import type { Account, CreditReport } from "./report";
-
-export const ISSUES = {
-  status: { title: "Wrong payment or account status", detail: "Shown as late, open, settled or written off when it isn't." },
-  balance: { title: "Wrong balance or overdue amount", detail: "The amount is different from what you owe." },
-  unknown: { title: "A loan or card I don't recognise", detail: "You never opened this account." },
-  ownership: { title: "Wrong ownership", detail: "Your role is wrong, such as joint instead of individual." },
-} as const;
-export type Issue = keyof typeof ISSUES;
-export type Flag = { accountId: string; issue: Issue };
 
 export type ActionId = "dispute" | "overdue" | "utilisation" | "autopay" | "reminders";
 export type Action = {
@@ -32,18 +24,16 @@ export const isHabit = (key: string) => key === "reminders" || key.startsWith("a
 export const nameOf = (account: Account) => `${describe(account)} (${account.numberEnding})`;
 const total = (amounts: number[]) => formatRupees(amounts.reduce((sum, amount) => sum + amount, 0));
 
-function disputeAction(flags: Flag[]): Action {
-  const unknown = flags.some(({ issue }) => issue === "unknown");
-  return {
-    id: "dispute",
-    title: unknown ? "Report the account you don't recognise" : "Start a dispute",
-    value: plural(flags.length, "problem"),
-    detail: unknown ? "It could be a mix-up, or someone using your identity. Deal with this first." : "See what to do, what proof you need, and where to get official help.",
-    cta: flags.length === 1 ? "Open the guide" : "Open your disputes",
-    accounts: [],
-    steps: [],
-  };
-}
+/** Only for disputes with no answer after 30 days. Until then there is nothing for the user to do. */
+const lateDisputeAction = (count: number): Action => ({
+  id: "dispute",
+  title: "Follow up on your late dispute",
+  value: plural(count, "dispute"),
+  detail: "It has passed the 30-day limit. See who to contact next, and ask about compensation.",
+  cta: "See what to do",
+  accounts: [],
+  steps: [],
+});
 
 /** Paying in a UPI app: R18. */
 function overdueAction(accounts: Account[]): Action {
@@ -109,12 +99,11 @@ export const reminderAction = (accounts: Account[]): Action => ({
   steps: [],
 });
 
-/** The one list of actions for both Chat and Home, most urgent first. Never asks for money on an account the user says is wrong. */
-export function getActions({ accounts }: CreditReport, flags: Flag[] = []): Action[] {
-  const known = flags.filter(({ accountId }) => accounts.some(({ id }) => id === accountId));
-  const issuesOf = (account: Account) => known.filter(({ accountId }) => accountId === account.id).map(({ issue }) => issue);
-  const trusted = accounts.filter((account) => issuesOf(account).length === 0);
-  const open = accounts.filter((account) => isOpen(account) && !issuesOf(account).some((issue) => issue === "unknown" || issue === "ownership"));
+/** The one list of actions for both Chat and Home, most urgent first. Never asks for money on an account the user disputed. */
+export function getActions({ accounts, date }: CreditReport, disputes: DisputeDetails[], today: string): Action[] {
+  const late = disputes.filter((dispute) => track(dispute, today).state === "late").length;
+  const trusted = accounts.filter((account) => !isDisputed(nameOf(account), date, disputes));
+  const open = trusted.filter(isOpen);
 
   const overdue = trusted.filter((account) => account.overdue > 0);
   const highCards = trusted
@@ -122,7 +111,7 @@ export function getActions({ accounts }: CreditReport, flags: Flag[] = []): Acti
     .sort((a, b) => b.balance / b.creditLimit! - a.balance / a.creditLimit!);
 
   return [
-    ...(known.length ? [disputeAction(known)] : []),
+    ...(late ? [lateDisputeAction(late)] : []),
     ...(overdue.length ? [overdueAction(overdue)] : []),
     ...(highCards.length ? [utilisationAction(highCards)] : []),
     ...(open.length ? [autopayAction(open), reminderAction(open)] : []),

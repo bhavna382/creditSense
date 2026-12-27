@@ -39,7 +39,7 @@ export function Journey({ session, report }: { session: NonNullable<ReturnType<t
   const next =
     report.data.score === null
       ? { icon: "book" as const, title: "Learn how to start", cta: "Show me the basics", go: () => router.push("/toolkit/basics") }
-      : !report.flags
+      : !report.checked
         ? { icon: "report" as const, title: "Check your report for mistakes", cta: "Check now", go: () => router.push("/home/report#error-check") }
         : todo[0] && { icon: ACTION_ICON[todo[0].id], title: todo[0].title, cta: todo[0].cta, go: () => open(todo[0].id) };
 

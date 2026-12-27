@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { BUTTON_IDS, unknownNumbers } from "@/lib/assistant";
-import { ISSUES } from "@/lib/actions";
 import { askGemini, errorResponse } from "@/server/ai/gemini";
 import { chatInstructions } from "@/server/ai/guide";
 
@@ -14,7 +13,7 @@ const input = z.object({
 const answer = z.object({
   answer: z.string().trim().min(1).max(4000),
   buttons: z.array(
-    z.object({ id: z.string(), accountId: z.string().optional(), issue: z.string().optional(), amount: z.number().optional(), rate: z.number().optional(), months: z.number().optional() }),
+    z.object({ id: z.string(), amount: z.number().optional(), rate: z.number().optional(), months: z.number().optional() }),
   ),
 });
 
@@ -40,8 +39,6 @@ export async function POST(request: Request) {
                 type: "object",
                 properties: {
                   id: { type: "string", enum: data.buttons },
-                  accountId: { type: "string", description: "Only for dispute" },
-                  issue: { type: "string", enum: Object.keys(ISSUES), description: `Only for dispute. ${Object.entries(ISSUES).map(([id, { title }]) => `${id}: ${title}`).join(". ")}` },
                   amount: { type: "number", description: "Only for emi, in rupees" },
                   rate: { type: "number", description: "Only for emi, percent a year" },
                   months: { type: "number", description: "Only for emi" },

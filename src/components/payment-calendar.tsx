@@ -101,7 +101,7 @@ export function PaymentCalendar({ dates, disputes }: { dates: PaymentDate[]; dis
   const today = todayInIndia();
   const deadlines = disputes.flatMap(({ id, account, ...dispute }) => {
     const { state, deadline } = track(dispute, today);
-    return state === "waiting" ? [{ id, account, date: deadline! }] : [];
+    return state === "waiting" ? [{ id, account, date: deadline }] : [];
   });
   const rows = [
     ...dates.map((item) => ({
@@ -112,7 +112,7 @@ export function PaymentCalendar({ dates, disputes }: { dates: PaymentDate[]; dis
     ...deadlines.map(({ id, account, date }) => ({
       date,
       row: { kind: "dispute deadline" as Kind, account, note: undefined },
-      action: <Link href={`/disputes/${id}`} className={ACTION}>Open dispute</Link>,
+      action: <Link href={`/home/disputes#${id}`} className={ACTION}>Open dispute</Link>,
     })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -123,7 +123,7 @@ export function PaymentCalendar({ dates, disputes }: { dates: PaymentDate[]; dis
         <Month dates={dates} deadlines={deadlines} today={today} />
         {rows.length > 0 ? (
           <ul className="divide-y divide-line">
-            {rows.map(({ date, row, action }) => <DateRow key={row.account + row.kind} {...row} date={date} today={today}>{action}</DateRow>)}
+            {rows.map(({ date, row, action }) => <DateRow key={row.account + row.kind + date} {...row} date={date} today={today}>{action}</DateRow>)}
           </ul>
         ) : (
           <div className="flex flex-col items-center justify-center rounded-xl bg-canvas p-6 text-center">

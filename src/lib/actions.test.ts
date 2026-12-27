@@ -1,14 +1,16 @@
 import { expect, test } from "vitest";
 import { fetchReport } from "@/server/bureau/client";
-import { getActions, type Flag } from "./actions";
+import { getActions, nameOf } from "./actions";
+import type { DisputeDetails } from "./disputes";
 import type { Account } from "./report";
 
+const TODAY = "2026-12-26";
 const ids = (actions: { id: string }[]) => actions.map(({ id }) => id);
 const load = async () => {
   const report = await fetchReport("ananya");
-  const idOf = (lender: string) => report.accounts.find((account) => account.lender.includes(lender) && account.status === "Active")!.id;
-  const act = (...flags: Flag[]) => getActions(report, flags);
-  return { report, act, bajaj: idOf("BAJAJ"), sbi: idOf("SBI"), icici: idOf("ICICI") };
+  const find = (lender: string) => nameOf(report.accounts.find((account) => account.lender.includes(lender) && account.status === "Active")!);
+  const act = (...disputes: DisputeDetails[]) => getActions(report, disputes, TODAY);
+  return { report, act, bajaj: find("BAJAJ"), sbi: find("SBI"), icici: find("ICICI") };
 };
 
 test("Ananya: overdue first, then card use", async () => {
@@ -23,39 +25,37 @@ test("Ananya: overdue first, then card use", async () => {
 });
 
 test("Rahul has nothing urgent, and Kabir has nothing at all", async () => {
-  expect(ids(getActions(await fetchReport("rahul")))).toEqual(["autopay", "reminders"]);
-  expect(getActions(await fetchReport("kabir"))).toEqual([]);
+  expect(ids(getActions(await fetchReport("rahul"), [], TODAY))).toEqual(["autopay", "reminders"]);
+  expect(getActions(await fetchReport("kabir"), [], TODAY)).toEqual([]);
 });
 
-test.each(["status", "balance", "unknown", "ownership"] as const)("never asks for an overdue amount flagged as %s", async (issue) => {
+const raisedOn = "2026-12-20";
+
+test("never asks for an overdue amount, autopay or a reminder on a disputed account", async () => {
   const { act, bajaj } = await load();
-  expect(ids(act({ accountId: bajaj, issue }))).toEqual(["dispute", "utilisation", "autopay", "reminders"]);
+  const actions = act({ account: bajaj, raisedOn });
+  expect(ids(actions)).toEqual(["utilisation", "autopay", "reminders"]);
+  expect(actions.flatMap(({ accounts }) => accounts.map(({ name }) => name))).not.toContain(bajaj);
+  expect(ids(act({ account: "Personal or contact details", raisedOn }))[0]).toBe("overdue");
 });
 
-test("a flagged card leaves the payment plan", async () => {
+test("a disputed card leaves the payment plan", async () => {
   const { act, sbi, icici } = await load();
-  expect(act({ accountId: sbi, issue: "balance" }).find(({ id }) => id === "utilisation")!.value).toBe("₹18,000");
-  expect(ids(act({ accountId: sbi, issue: "balance" }, { accountId: icici, issue: "status" }))).not.toContain("utilisation");
+  expect(act({ account: sbi, raisedOn }).find(({ id }) => id === "utilisation")!.value).toBe("₹18,000");
+  expect(ids(act({ account: sbi, raisedOn }, { account: icici, raisedOn }))).not.toContain("utilisation");
 });
 
-test("autopay leaves out accounts that aren't the user's, but keeps ones with a wrong balance", async () => {
+test("a dispute becomes the next step only once it is late, until there is a result", async () => {
   const { act, bajaj } = await load();
-  const names = (issue: Flag["issue"]) => act({ accountId: bajaj, issue }).find(({ id }) => id === "autopay")!.accounts.map(({ id }) => id);
-  expect(names("unknown")).not.toContain(bajaj);
-  expect(names("balance")).toContain(bajaj);
-});
-
-test("an account the user doesn't recognise is treated as urgent", async () => {
-  const { act, bajaj } = await load();
-  expect(act({ accountId: bajaj, issue: "unknown" })[0].title).toContain("don't recognise");
-  expect(act({ accountId: bajaj, issue: "balance" })[0].title).toBe("Start a dispute");
-  expect(ids(act({ accountId: "missing", issue: "balance" }))[0]).toBe("overdue");
+  const late = { account: bajaj, raisedOn: "2026-11-01" };
+  expect(act(late)[0]).toMatchObject({ id: "dispute", value: "1 dispute" });
+  expect(ids(act({ ...late, result: "not changed" }))).not.toContain("dispute");
 });
 
 test("card use appears only above 30%", async () => {
   const { report } = await load();
   const card = report.accounts.find(({ isCard }) => isCard)!;
-  const withCard = (changes: Partial<Account>) => ids(getActions({ ...report, accounts: [{ ...card, overdue: 0, creditLimit: 100000, ...changes }] }));
+  const withCard = (changes: Partial<Account>) => ids(getActions({ ...report, accounts: [{ ...card, overdue: 0, creditLimit: 100000, ...changes }] }, [], TODAY));
   expect(withCard({ balance: 30000 })).not.toContain("utilisation");
   expect(withCard({ balance: 30001 })).toContain("utilisation");
   expect(withCard({ balance: 90000, status: "Closed" })).toEqual([]);

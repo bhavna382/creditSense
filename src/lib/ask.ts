@@ -1,7 +1,7 @@
 import { availableButtons, cleanButtons, hideIdentity, layOutAnswer, type RawButton } from "./assistant";
 import { briefing } from "./briefing";
 import { todayInIndia } from "./reminder";
-import { getState, latestReport, saveAnswer, sessionOf, type Dispute, type Message } from "./store";
+import { getState, latestReport, saveAnswer, sessionOf, type Message } from "./store";
 
 /** Enough for follow-up questions without sending a whole long chat. */
 const RECENT_MESSAGES = 12;
@@ -24,7 +24,7 @@ async function answer(question: Message) {
   const buttons = availableButtons(session);
   const messages = session.messages.slice(-RECENT_MESSAGES).map(({ role, text }) => ({ role, text: hideIdentity(text, names) }));
   const result = await post<{ answer: string; buttons: RawButton[] }>("/api/chat", { briefing: briefing(session, todayInIndia()), buttons, messages });
-  saveAnswer(question, layOutAnswer(result.answer), cleanButtons(result.buttons, buttons, report));
+  saveAnswer(question, layOutAnswer(result.answer), cleanButtons(result.buttons, buttons));
 }
 
 const waiting = new Map<string, Promise<void>>();
@@ -35,7 +35,3 @@ export function ask(question: Message): Promise<void> {
   waiting.set(question.id, request);
   return request;
 }
-
-/** Returns an email with blanks, which `fillEmail` completes. */
-export const writeEmail = async ({ issue, correction, name }: Dispute) =>
-  (await post<{ email: string }>("/api/email", { issue, correction: hideIdentity(correction, [name]) })).email;

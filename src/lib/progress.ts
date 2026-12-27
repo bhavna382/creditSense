@@ -14,11 +14,9 @@ const DONE_TITLES: Record<string, string> = {
   reminders: "Marked reminders as set up",
 };
 
-function disputeStep({ createdAt, progressAt, raisedOn, result, account }: Dispute): Step {
-  const title = result
-    ? { corrected: "Got a mistake corrected", "not changed": "Got a dispute reply", reported: "Reported an unknown account" }[result]
-    : raisedOn ? "Raised a dispute" : "Started a dispute";
-  return { at: result || raisedOn ? (progressAt ?? createdAt) : createdAt, title, detail: account };
+function disputeStep({ createdAt, progressAt, result, account }: Dispute): Step {
+  const title = result ? { corrected: "Got a mistake corrected", "not changed": "Got a dispute reply" }[result] : "Raised a dispute";
+  return { at: result ? (progressAt ?? createdAt) : createdAt, title, detail: account };
 }
 
 /** What the user has done so far, newest first. Built from saved data, so undoing something removes it here too. */

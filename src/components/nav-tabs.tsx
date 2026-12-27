@@ -9,7 +9,7 @@ import { useSession } from "@/lib/store";
 const TABS: { href: string; label: string; short: string; icon: IconName; inside?: string }[] = [
   { href: "/home", label: "Dashboard", short: "Dashboard", icon: "dashboard", inside: "/toolkit" },
   { href: "/home/accounts", label: "Loans and cards", short: "Accounts", icon: "card" },
-  { href: "/home/disputes", label: "Disputes", short: "Disputes", icon: "flag", inside: "/disputes" },
+  { href: "/home/disputes", label: "Disputes", short: "Disputes", icon: "flag" },
   { href: "/home/report", label: "Full report", short: "Report", icon: "report" },
 ];
 

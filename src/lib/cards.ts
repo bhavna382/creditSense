@@ -1,5 +1,6 @@
 import { getActions } from "./actions";
 import { LIMITS, monthsBetween } from "./analysis";
+import type { DisputeDetails } from "./disputes";
 import { formatRupees, plural } from "./format";
 import type { SavedReport } from "./store";
 
@@ -145,13 +146,13 @@ const ADULT = 18;
 /** P14: a card without a deposit is suggested only in the top score band. */
 const GOOD_SCORE = 750;
 
-/** P15: when applying now could do more harm than good. Ignores accounts the user says aren't theirs. */
-export function reasonsToWait(report?: SavedReport): string[] {
+/** P15: when applying now could do more harm than good. Ignores accounts the user disputed. */
+export function reasonsToWait(report: SavedReport | undefined, disputes: DisputeDetails[], today: string): string[] {
   if (!report) return [];
-  const { data, flags } = report;
+  const { data } = report;
   const enquiries = data.enquiries.filter(({ date }) => monthsBetween(date, data.date) < LIMITS.enquiryMonths).length;
   return [
-    ...(getActions(data, flags).some(({ id }) => id === "overdue") ? ["You have an overdue payment. Clear it first, because lenders look at this closely."] : []),
+    ...(getActions(data, disputes, today).some(({ id }) => id === "overdue") ? ["You have an overdue payment. Clear it first, because lenders look at this closely."] : []),
     ...(enquiries >= LIMITS.watchEnquiries ? [`Lenders checked your report ${plural(enquiries, "time")} in the ${LIMITS.enquiryMonths} months before it was made. Another application adds one more.`] : []),
   ];
 }

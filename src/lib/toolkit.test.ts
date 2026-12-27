@@ -1,12 +1,13 @@
 import { expect, test } from "vitest";
 import { fetchReport } from "@/server/bureau/client";
+import { nameOf } from "./actions";
 import { CARDS, explainCard, findCards, reasonsToWait, type Answers } from "./cards";
 import { calculateEmi, isValid, startLoan } from "./emi";
 import type { SavedReport } from "./store";
 
 const answers = (change: Partial<Answers>): Answers => ({ score: null, age: 21, income: 40000, work: "Salaried", deposit: 0, ...change });
 const best = (change: Partial<Answers>) => findCards(answers(change)).map(({ id }) => id);
-const saved = async (user: "rahul" | "ananya" | "kabir", flags?: SavedReport["flags"], after?: string) => ({ data: await fetchReport(user, after), flags }) as SavedReport;
+const saved = async (user: "rahul" | "ananya" | "kabir", after?: string) => ({ data: await fetchReport(user, after) }) as SavedReport;
 
 test("a new user first sees the card with the largest deposit they can cover", () => {
   const small = ["suryoday-platinum", "utkarsh-supercard"];
@@ -63,11 +64,13 @@ test("every card has an official https link and either a deposit or an income ru
 });
 
 test("users with overdue payments or many enquiries are told to wait", async () => {
-  expect(reasonsToWait(await saved("ananya"))).toHaveLength(2);
-  expect(reasonsToWait(await saved("ananya", [{ accountId: "T001", issue: "balance" }]))).toHaveLength(1);
-  expect(reasonsToWait(await saved("ananya", undefined, "2026-12-25"))).toHaveLength(1);
-  expect(reasonsToWait(await saved("kabir"))).toEqual([]);
-  expect(reasonsToWait()).toEqual([]);
+  const ananya = await saved("ananya");
+  const account = nameOf(ananya.data.accounts.find(({ id }) => id === "T001")!);
+  expect(reasonsToWait(ananya, [], "2026-12-26")).toHaveLength(2);
+  expect(reasonsToWait(ananya, [{ account, raisedOn: "2026-12-26" }], "2026-12-26")).toHaveLength(1);
+  expect(reasonsToWait(await saved("ananya", "2026-12-25"), [], "2026-12-26")).toHaveLength(1);
+  expect(reasonsToWait(await saved("kabir"), [], "2026-12-26")).toEqual([]);
+  expect(reasonsToWait(undefined, [], "2026-12-26")).toEqual([]);
 });
 
 test("EMI matches known values", () => {

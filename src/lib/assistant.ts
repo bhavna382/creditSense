@@ -1,8 +1,8 @@
-import { ISSUES, type Issue } from "./actions";
 import { EMI_LIMITS } from "./emi";
 import { nextSteps } from "./next-steps";
+import { todayInIndia } from "./reminder";
 import { latestReport } from "./report";
-import type { SavedReport, sessionOf } from "./store";
+import type { sessionOf } from "./store";
 
 export type Session = NonNullable<ReturnType<typeof sessionOf>>;
 
@@ -16,8 +16,7 @@ export const BUTTONS = {
   utilisation: { label: "Lower my card use", use: "Shows how much to pay on each card to use less of the limit." },
   autopay: { label: "Set up autopay", use: "Explains how to set up autopay, so no payment is missed by accident." },
   reminders: { label: "Set payment reminders", use: "Adds a monthly reminder to Google Calendar." },
-  dispute: { label: "Raise a dispute", use: "Starts a dispute about a mistake in the report or an account the user doesn't recognise. Give accountId and issue when they are clear." },
-  disputes: { label: "See my disputes", href: "/home/disputes", use: "The disputes already started, and how many days are left for a reply." },
+  dispute: { label: "Open the dispute guide", href: "/home/disputes", use: "How to raise a dispute on CIBIL's website about any mistake or an account the user doesn't recognise, the 30-day countdown, and what to do if the reply is late or unfair." },
   cards: { label: "Find a card", href: "/toolkit/cards", use: "The card finder: a few questions, then cards that fit, with one recommended." },
   emi: { label: "Calculate an EMI", href: "/toolkit/emi", use: "The EMI calculator. Give amount, rate and months when the user mentions them." },
   loans: { label: "Compare loan types", href: "/toolkit/loans", use: "Simple loan types and when each one makes sense." },
@@ -26,22 +25,20 @@ export const BUTTONS = {
 export type ButtonId = keyof typeof BUTTONS;
 export const BUTTON_IDS = Object.keys(BUTTONS) as [ButtonId, ...ButtonId[]];
 
-export type Button = { id: ButtonId; accountId?: string; issue?: Issue; amount?: number; rate?: number; months?: number };
+export type Button = { id: ButtonId; amount?: number; rate?: number; months?: number };
 /** What the AI sends back, before we check it. */
-export type RawButton = { id: string; accountId?: string; issue?: string; amount?: number; rate?: number; months?: number };
+export type RawButton = { id: string; amount?: number; rate?: number; months?: number };
 const MAX_BUTTONS = 3;
 
 /** Only buttons that would work for this user now. */
 export function availableButtons({ reports, disputes }: Session): ButtonId[] {
   const report = latestReport(reports);
-  const { todo, done } = nextSteps(report, disputes);
+  const { todo, done } = nextSteps(report, disputes, todayInIndia());
   const actions = [...todo, ...done].map(({ id }) => id).filter((id) => id !== "dispute");
   return [
     ...(report ? (["report", "accounts", "refresh"] as const) : (["fetch"] as const)),
     ...actions,
-    ...(report?.data.accounts.length ? (["dispute"] as const) : []),
-    ...(disputes.length ? (["disputes"] as const) : []),
-    ...(["cards", "emi", "loans", "basics"] as const),
+    ...(["dispute", "cards", "emi", "loans", "basics"] as const),
   ];
 }
 
@@ -53,18 +50,11 @@ export function suggestQuestions({ reports }: Session): string[] {
   return ["What is affecting my score the most?", "Make me a plan to improve my score", "Should I close my old card?", "Is this a good time to apply for a loan?"];
 }
 
-/** Drops anything we don't offer, and any detail that doesn't match the user's report or our limits. */
-export function cleanButtons(raw: RawButton[], available: ButtonId[], report?: SavedReport): Button[] {
+/** Drops anything we don't offer, and any detail outside our limits. */
+export function cleanButtons(raw: RawButton[], available: ButtonId[]): Button[] {
   const inRange = (key: keyof typeof EMI_LIMITS, value?: number) => (value !== undefined && value >= EMI_LIMITS[key].min && value <= EMI_LIMITS[key].max ? { [key]: value } : {});
   const unique = new Map(raw.filter(({ id }) => available.includes(id as ButtonId)).map((button) => [button.id, button]));
-  return [...unique.values()].slice(0, MAX_BUTTONS).map(({ id, accountId, issue, amount, rate, months }) => {
-    if (id === "dispute") {
-      return {
-        id,
-        ...(report?.data.accounts.some((account) => account.id === accountId) && { accountId }),
-        ...(issue && Object.hasOwn(ISSUES, issue) && { issue: issue as Issue }),
-      };
-    }
+  return [...unique.values()].slice(0, MAX_BUTTONS).map(({ id, amount, rate, months }) => {
     if (id === "emi") return { id, ...inRange("amount", amount), ...inRange("rate", rate), ...inRange("months", months && Math.round(months)) };
     return { id: id as ButtonId };
   });

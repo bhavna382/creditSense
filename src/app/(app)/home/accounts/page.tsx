@@ -7,8 +7,8 @@ import { ActionDialog } from "@/components/action-dialog";
 import { NoReport } from "@/components/no-report";
 import { autopayAction, isMarkedDone, nameOf, reminderAction } from "@/lib/actions";
 import { isOpen } from "@/lib/analysis";
-import { describeDispute } from "@/lib/disputes";
-import { latestReport, openDispute, useSession } from "@/lib/store";
+import { isDisputed } from "@/lib/disputes";
+import { latestReport, useSession } from "@/lib/store";
 
 export default function AccountsPage() {
   const router = useRouter();
@@ -30,25 +30,20 @@ export default function AccountsPage() {
         <ul className="mt-5 space-y-3">
           {accounts.map((account) => {
             const name = nameOf(account);
-            const flag = report.flags?.find(({ accountId }) => accountId === account.id);
-            const disowned = report.flags?.some(({ accountId, issue }) => accountId === account.id && (issue === "unknown" || issue === "ownership"));
+            const disputed = isDisputed(name, report.data.date, session.disputes);
             const day = session.dates.find((date) => date.account === name && date.kind === "due date")?.day;
             const hasAutopay = isMarkedDone(autopayAction([account]), report.done);
             return (
-              <AccountCard key={account.id} account={account} note={flag && "You said something is wrong with this account."}>
-                {!disowned && (
-                  <>
-                    <CardButton icon="bell" done={Boolean(day)} label={day ? `Day ${day}: change the reminder for ${name}` : `Reminder for ${name}`} onClick={() => setOpened({ accountId: account.id, id: "reminders" })}>
-                      {day ? `Day ${day}` : "Reminder"}
-                    </CardButton>
-                    <CardButton icon="repeat" done={hasAutopay} label={`Autopay for ${name}${hasAutopay ? ", set up" : ""}`} onClick={() => setOpened({ accountId: account.id, id: "autopay" })}>
-                      Autopay
-                    </CardButton>
-                  </>
-                )}
-                {flag && (
+              <AccountCard key={account.id} account={account} note={disputed ? "You have disputed this account." : undefined}>
+                <CardButton icon="bell" done={Boolean(day)} label={day ? `Day ${day}: change the reminder for ${name}` : `Reminder for ${name}`} onClick={() => setOpened({ accountId: account.id, id: "reminders" })}>
+                  {day ? `Day ${day}` : "Reminder"}
+                </CardButton>
+                <CardButton icon="repeat" done={hasAutopay} label={`Autopay for ${name}${hasAutopay ? ", set up" : ""}`} onClick={() => setOpened({ accountId: account.id, id: "autopay" })}>
+                  Autopay
+                </CardButton>
+                {disputed && (
                   <div className="col-span-2 grid">
-                    <CardButton icon="flag" label={`View dispute for ${name}`} onClick={() => router.push(`/disputes/${openDispute(describeDispute(report.data, flag))}`)}>View dispute</CardButton>
+                    <CardButton icon="flag" label={`View dispute for ${name}`} onClick={() => router.push("/home/disputes")}>View dispute</CardButton>
                   </div>
                 )}
               </AccountCard>

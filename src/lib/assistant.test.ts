@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { fetchReport } from "@/server/bureau/client";
+import { nameOf } from "./actions";
 import { availableButtons, cleanButtons, hideIdentity, layOutAnswer, linkOf, unknownNumbers, type Session } from "./assistant";
 import { briefing } from "./briefing";
 import { DEMO_USERS, type DemoUserId } from "./demo-users";
@@ -21,9 +22,11 @@ test.each(["rahul", "ananya", "kabir"] as const)("%s's briefing has no personal 
 });
 
 test("the briefing follows our next steps and the user's answers", async () => {
-  const text = briefing(await session("ananya", { flags: [{ accountId: "T001", issue: "balance" }], done: ["reminders"] }), TODAY);
-  expect(text).toContain("the user says this is wrong: Wrong balance or overdue amount");
-  expect(text).toContain('button "dispute"');
+  const user = await session("ananya", { checked: true, done: ["reminders"] });
+  const account = nameOf(user.reports[0].data.accounts.find(({ id }) => id === "T001")!);
+  const text = briefing({ ...user, disputes: [{ id: "d", userId: "ananya", createdAt: "2026-12-20T10:00:00.000Z", account, raisedOn: "2026-12-20" }] }, TODAY);
+  expect(text).toContain("the user has disputed this");
+  expect(text).toContain("24 days left");
   expect(text).not.toContain('button "overdue"');
   expect(text).not.toContain('button "reminders"');
   expect(text).toContain("Reasons to wait");
@@ -34,19 +37,16 @@ test("the briefing follows our next steps and the user's answers", async () => {
 });
 
 test("only buttons that work for this user are offered", async () => {
-  expect(availableButtons({ ...(await session("ananya")), reports: [] })).toEqual(["fetch", "cards", "emi", "loans", "basics"]);
+  expect(availableButtons({ ...(await session("ananya")), reports: [] })).toEqual(["fetch", "dispute", "cards", "emi", "loans", "basics"]);
   expect(availableButtons(await session("ananya"))).toEqual(expect.arrayContaining(["overdue", "utilisation", "dispute", "report"]));
   const kabir = availableButtons(await session("kabir"));
-  expect(kabir).not.toContain("dispute");
   expect(kabir).not.toContain("overdue");
 });
 
-test("made-up buttons and details are dropped", async () => {
-  const { reports } = await session("ananya");
-  const clean = (raw: Parameters<typeof cleanButtons>[0]) => cleanButtons(raw, ["dispute", "emi", "cards", "basics"], reports[0]);
+test("made-up buttons and details are dropped", () => {
+  const clean = (raw: Parameters<typeof cleanButtons>[0]) => cleanButtons(raw, ["dispute", "emi", "cards", "basics"]);
   expect(clean([{ id: "pay-now" }, { id: "overdue" }, { id: "cards" }, { id: "cards" }])).toEqual([{ id: "cards" }]);
-  expect(clean([{ id: "dispute", accountId: "T001", issue: "unknown" }])).toEqual([{ id: "dispute", accountId: "T001", issue: "unknown" }]);
-  expect(clean([{ id: "dispute", accountId: "T999", issue: "toString" }])).toEqual([{ id: "dispute" }]);
+  expect(clean([{ id: "dispute", amount: 5 }])).toEqual([{ id: "dispute" }]);
   expect(clean([{ id: "emi", amount: 500000, rate: 99, months: 36 }])).toEqual([{ id: "emi", amount: 500000, months: 36 }]);
 });
 
@@ -54,6 +54,7 @@ test("buttons lead to the right place", () => {
   expect(linkOf({ id: "emi", amount: 500000, months: 36 })).toBe("/toolkit/emi?amount=500000&months=36");
   expect(linkOf({ id: "emi" })).toBe("/toolkit/emi");
   expect(linkOf({ id: "report" })).toBe("/home/report");
+  expect(linkOf({ id: "dispute" })).toBe("/home/disputes");
   expect(linkOf({ id: "overdue" })).toBeUndefined();
 });
 

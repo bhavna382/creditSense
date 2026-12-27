@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { EDGE, PageTitle } from "@/components/section";
 import { CARDS, CARDS_CHECKED, explainCard, findCards, reasonsToWait, type Answers, type Card } from "@/lib/cards";
 import { formatRupees } from "@/lib/format";
+import { todayInIndia } from "@/lib/reminder";
 import { latestReport, useSession } from "@/lib/store";
 
 const Facts = ({ card }: { card: Card }) => (
@@ -119,7 +120,7 @@ export default function CardsPage() {
         ) : (
           <button onClick={() => setAsking(true)} className="rounded-xl bg-brand px-5 py-2.5 font-semibold text-white hover:bg-brand/90">Answer the questions</button>
         )}
-        {answers && <Results answers={answers} waitFor={reasonsToWait(report)} />}
+        {answers && <Results answers={answers} waitFor={reasonsToWait(report, session.disputes, todayInIndia())} />}
         {showAll && rest.length > 0 && (
           <section aria-labelledby="all-cards" className="pt-4">
             <h2 id="all-cards" className="heading">{answers ? "The other cards we compare" : "All the cards we compare"}</h2>

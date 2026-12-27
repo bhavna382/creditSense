@@ -45,8 +45,8 @@ export function planReminder(day: number, today: string) {
   return { first, nextDate, missesNext: nextDate < first };
 }
 
-/** Opens a filled-in monthly event. The user saves it, so we need no access to their calendar: R21. */
-export function calendarLink(title: string, details: string, first: string): string {
+/** Opens a filled-in event, which repeats monthly unless it happens `once`. The user saves it, so we need no access to their calendar: R21. */
+export function calendarLink(title: string, details: string, first: string, once = false): string {
   const date = first.replaceAll("-", "");
   const params = new URLSearchParams({
     action: "TEMPLATE",
@@ -54,7 +54,7 @@ export function calendarLink(title: string, details: string, first: string): str
     details,
     dates: `${date}T100000/${date}T101500`,
     ctz: "Asia/Kolkata",
-    recur: "RRULE:FREQ=MONTHLY",
+    ...(!once && { recur: "RRULE:FREQ=MONTHLY" }),
   });
   return `https://calendar.google.com/calendar/render?${params}`;
 }

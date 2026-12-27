@@ -31,17 +31,11 @@ test("a report fetched on Home is saved with the consent and without a chat", as
   expect(reports).toMatchObject([{ userId: "ananya", consentAt: "2026-12-26T10:00:00.000Z", fetchedAt: expect.any(String) }]);
 });
 
-test("a problem found on the full report is saved once, beside the others", async () => {
-  const store = await refresh();
-  store.signIn("ananya");
-  store.saveFirstReport("ananya", { score: 642 } as CreditReport, "2026-12-26T10:00:00.000Z");
-  const { id } = store.getState().reports[0];
-  const flags = () => store.getState().reports[0].flags;
-  store.setFlags(id, []);
-  store.addFlag(id, { accountId: "T001", issue: "balance" });
-  store.addFlag(id, { accountId: "T001", issue: "balance" });
-  store.addFlag(id, { accountId: "T001", issue: "status" });
-  expect(flags()).toEqual([{ accountId: "T001", issue: "balance" }, { accountId: "T001", issue: "status" }]);
+test("raising a dispute counts as checking the report", async () => {
+  const { store, latest } = await ananyaWithReport();
+  expect(latest().checked).toBeUndefined();
+  store.addDispute({ account: "Something else", raisedOn: "2026-12-26" });
+  expect(latest().checked).toBe(true);
 });
 
 test("clearing the chat only affects the signed-in user, and a late answer is dropped", async () => {
@@ -118,22 +112,19 @@ test("undo clears a finished step from every report", async () => {
   expect(session().reports.flatMap(({ doneAt = {} }) => Object.keys(doneAt))).not.toContain("reminders");
 });
 
-test("flagged errors and finished actions survive a refresh", async () => {
+test("a checked report and finished actions survive a refresh", async () => {
   let store = await refresh();
   store.signIn("ananya");
   store.saveFirstReport("ananya", { score: 642 } as CreditReport, "2026-12-26T10:00:00.000Z");
   const { id } = store.getState().reports[0];
-  expect(store.getState().reports[0].flags).toBeUndefined();
-  store.setFlags(id, [{ accountId: "T001", issue: "balance" }]);
+  expect(store.getState().reports[0].checked).toBeUndefined();
+  store.markChecked(id);
   store.setDone(id, ["overdue"], true);
   store.setDone(id, ["overdue"], true);
   store.setDone(id, ["autopay"], true);
   store.setDone(id, ["autopay"], false);
   store = await refresh();
-  expect(store.getState().reports[0]).toMatchObject({ flags: [{ accountId: "T001", issue: "balance" }], done: ["overdue"] });
-  store.setFlags(id);
-  store = await refresh();
-  expect(store.getState().reports[0].flags).toBeUndefined();
+  expect(store.getState().reports[0]).toMatchObject({ checked: true, done: ["overdue"] });
 });
 
 test("payment dates survive a refresh, replace the old day, and stay private to each user", async () => {
@@ -160,23 +151,28 @@ test("data saved before payment dates existed still loads", async () => {
   expect(parseState('{"reports":[],"dates":5}').dates).toEqual([]);
 });
 
-test("a dispute is opened once, survives a refresh, and can be reopened in a newer report after it ends", async () => {
+test("a dispute survives a refresh, takes a result, and stays private to each user", async () => {
   let store = await refresh();
   store.signIn("ananya");
-  const facts = { account: "Loan (1)", lender: "Bank", issue: "balance" as const, reportDate: "2026-12-25", name: "A", facts: [] };
-  const id = store.openDispute(facts);
-  expect(store.openDispute({ ...facts, reportDate: "2027-02-10" })).toBe(id);
-  expect(store.openDispute({ ...facts, issue: "status" })).not.toBe(id);
-  store.changeDispute(id, { raisedOn: "2026-12-26", reference: "77" });
+  const id = store.addDispute({ account: "Loan (1)", raisedOn: "2026-12-26", reference: "77" });
   store = await refresh();
-  expect(store.sessionOf(store.getState())!.disputes.find((item) => item.id === id)).toMatchObject({ raisedOn: "2026-12-26", reference: "77", proof: [] });
-  store.changeDispute(id, { result: "corrected" });
-  expect(store.openDispute(facts)).toBe(id);
-  expect(store.openDispute({ ...facts, reportDate: "2027-02-10" })).not.toBe(id);
-  store.deleteDispute(id);
-  expect(store.getState().disputes).toHaveLength(2);
+  const disputes = () => store.sessionOf(store.getState())!.disputes;
+  expect(disputes()).toMatchObject([{ id, account: "Loan (1)", raisedOn: "2026-12-26", reference: "77" }]);
+  store.setDisputeResult(id, "corrected");
+  expect(disputes()[0]).toMatchObject({ result: "corrected", progressAt: expect.any(String) });
   store.signIn("rahul");
-  expect(store.sessionOf(store.getState())!.disputes).toEqual([]);
+  expect(disputes()).toEqual([]);
+  store.signIn("ananya");
+  store.deleteDispute(id);
+  expect(disputes()).toEqual([]);
+});
+
+test("data from the old dispute guides still loads", async () => {
+  const { parseState } = await refresh();
+  const old = { reports: [{ id: "a", flags: [] }, { id: "b", flags: [{ accountId: "T001", issue: "balance" }] }, { id: "c" }], disputes: [{ id: "1", account: "Loan (1)" }, { id: "2", account: "Loan (1)", raisedOn: "2026-12-26" }, null] };
+  const { reports, disputes } = parseState(JSON.stringify(old));
+  expect(reports).toEqual([{ id: "a", checked: true }, { id: "b" }, { id: "c" }]);
+  expect(disputes.map(({ id }) => id)).toEqual(["2"]);
 });
 
 /** Real demo reports, because carrying answers over depends on their accounts. */
@@ -190,35 +186,25 @@ async function ananyaWithReport() {
   return { store, first, later, session, latest: () => store.latestReport(session().reports)! };
 }
 
-test("a newer report keeps flagged accounts and habits, but not payments marked as done", async () => {
+test("a newer report keeps habits, but has to be checked again and forgets payments marked as done", async () => {
   const { store, later, session, latest } = await ananyaWithReport();
-  store.setFlags(latest().id, [{ accountId: "T004", issue: "unknown" }]);
+  store.markChecked(latest().id);
   store.setDone(latest().id, ["overdue"], true);
   store.setDone(latest().id, ["autopay:Bank loan (1)", "reminders"], true);
   store.refreshReport("ananya", later);
   expect(session().reports).toHaveLength(2);
-  expect(latest()).toMatchObject({ data: { score: 668 }, flags: [{ accountId: "T004", issue: "unknown" }], done: ["autopay:Bank loan (1)", "reminders"] });
-});
-
-test("a corrected problem is not carried over, and nothing flagged means asking again", async () => {
-  const { describeDispute } = await import("./disputes");
-  const { store, first, later, latest } = await ananyaWithReport();
-  const flag = { accountId: "T001", issue: "balance" as const };
-  store.setFlags(latest().id, [flag]);
-  store.changeDispute(store.openDispute(describeDispute(first, flag)), { result: "corrected" });
-  store.refreshReport("ananya", later);
-  expect(latest().data.score).toBe(668);
-  expect(latest().flags).toBeUndefined();
+  expect(latest()).toMatchObject({ data: { score: 668 }, done: ["autopay:Bank loan (1)", "reminders"] });
+  expect(latest().checked).toBeUndefined();
 });
 
 test("fetching the same report again keeps every answer", async () => {
   const { store, first, latest } = await ananyaWithReport();
-  store.setFlags(latest().id, []);
+  store.markChecked(latest().id);
   store.setDone(latest().id, ["overdue"], true);
   const before = latest();
   store.saveFirstReport("ananya", first, "2026-12-26T10:00:00.000Z");
   expect(latest().id).not.toBe(before.id);
-  expect(latest()).toMatchObject({ flags: [], done: ["overdue"], doneAt: before.doneAt });
+  expect(latest()).toMatchObject({ checked: true, done: ["overdue"], doneAt: before.doneAt });
 });
 
 test("deleting my data leaves other users alone, and a late refresh can't bring it back", async () => {
