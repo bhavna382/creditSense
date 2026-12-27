@@ -4,6 +4,7 @@ import { formatPercent, formatRupees, plural } from "./format";
 import type { Account, CreditReport } from "./report";
 
 export type ActionId = "dispute" | "overdue" | "utilisation" | "autopay" | "reminders";
+type Step = { title: string; points: string[] };
 export type Action = {
   id: ActionId;
   title: string;
@@ -11,14 +12,15 @@ export type Action = {
   detail: string;
   cta: string;
   accounts: { id: string; name: string; note?: string; emi?: number | null }[];
-  steps: string[];
+  steps: Step[];
 };
 
 /** These only tell the user what is hurting their score. Marking one as done means they have seen it, not that they paid. */
 export const isInfo = (id: string) => id === "overdue" || id === "utilisation";
 
+export const autopayKey = (name: string) => `autopay:${name}`;
 /** What gets saved when an action is done. Autopay is saved per account, because each one is set up separately. */
-export const doneKeys = ({ id, accounts }: Action): string[] => (id === "autopay" ? accounts.map(({ name }) => `autopay:${name}`) : [id]);
+export const doneKeys = ({ id, accounts }: Action): string[] => (id === "autopay" ? accounts.map(({ name }) => autopayKey(name)) : [id]);
 export const isMarkedDone = (action: Action, done: string[] = []) => done.includes(action.id) || doneKeys(action).every((key) => done.includes(key));
 /** These don't depend on what a report says, so they stay done when a newer one arrives. */
 export const isHabit = (key: string) => key === "reminders" || key.startsWith("autopay");
@@ -58,7 +60,39 @@ const utilisationInfo = (cards: Account[]): Action => ({
   steps: [],
 });
 
-/** R19 */
+/** The same for every lender, because we can't keep up with each one's menus: R19, R41. */
+export const autopaySteps = (hasLoan: boolean, hasCard: boolean): Step[] => [
+  {
+    title: "Check if it's already on",
+    points: [
+      ...(hasLoan ? ["Loan: look at your bank statement. If your lender took the last EMI by itself, it's already on."] : []),
+      ...(hasCard ? ["Card: look for autopay in the card's app. A bill you paid yourself doesn't count."] : []),
+    ],
+  },
+  {
+    title: "Find it in your lender's official app or website",
+    points: [
+      `Look under ${hasCard ? "Cards, " : ""}${hasLoan ? "Loans, " : ""}Payments or Services. It may be called Autopay, Auto debit, NACH, e-mandate or Standing instruction.`,
+      `Can't find it? Call the number on ${hasCard ? "your card or " : ""}the lender's website and say: "Please help me register auto debit for my account."`,
+    ],
+  },
+  {
+    title: "Set it up",
+    points: [
+      ...(hasCard ? ["For a card, choose the total amount due. Paying only the minimum still costs you interest."] : []),
+      "Choose the bank account you keep money in. Some lenders only accept certain accounts.",
+      "Approve it yourself. Never share an OTP or PIN with anyone.",
+    ],
+  },
+  {
+    title: "Make sure it's working",
+    points: [
+      "It can take days to start. Pay the next bill yourself until it shows as active.",
+      "Keep enough money in the account from the day before the due date. An autopay that fails can still count as a missed payment.",
+    ],
+  },
+];
+
 export function autopayAction(accounts: Account[]): Action {
   const [hasLoan, hasCard] = [accounts.some(({ isCard }) => !isCard), accounts.some(({ isCard }) => isCard)];
   return {
@@ -67,12 +101,7 @@ export function autopayAction(accounts: Account[]): Action {
     detail: "Payments go out by themselves, so you don't miss one by accident.",
     cta: "See how to set it up",
     accounts: accounts.map((account) => ({ id: account.id, name: nameOf(account) })),
-    steps: [
-      ...(hasLoan ? ["For loans, first check whether your lender already collects the EMI by itself."] : []),
-      "Open your lender's app, or your UPI app, and look for autopay.",
-      ...(hasCard ? ["For cards, choose the total amount due. Paying only the minimum still costs you interest."] : []),
-      "Keep enough money in the account before each due date. An autopay that fails can still count as a missed payment.",
-    ],
+    steps: autopaySteps(hasLoan, hasCard),
   };
 }
 

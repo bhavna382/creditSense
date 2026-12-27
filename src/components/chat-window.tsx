@@ -17,7 +17,7 @@ export const isPhone = () => !window.matchMedia("(min-width: 48rem)").matches;
 const BUBBLE = "w-fit rounded-2xl px-4 py-3 break-words whitespace-pre-line";
 
 /** Sits over the corner of the page, which stays usable. On a phone it fills the screen. */
-export function ChatWindow({ onClose, onLeave }: { onClose: () => void; onLeave: () => void }) {
+export function ChatWindow({ draft, onClose, onLeave }: { /** A new `id` replaces what is in the question box. */ draft: { id: number; text: string }; onClose: () => void; onLeave: () => void }) {
   const session = useSession();
   const messages = session?.messages ?? [];
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +114,7 @@ export function ChatWindow({ onClose, onLeave }: { onClose: () => void; onLeave:
       </div>
 
       <div className="px-3 pt-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
-        <AskBox onAsk={send} disabled={thinking} autoFocus={!isPhone()} />
+        <AskBox key={draft.id} draft={draft.text} onAsk={send} disabled={thinking} autoFocus={!isPhone()} />
         <p className="mt-1.5 text-center text-xs text-muted">AI can make mistakes. Check important details in your report.</p>
       </div>
     </section>

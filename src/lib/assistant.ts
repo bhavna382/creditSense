@@ -14,7 +14,7 @@ export const BUTTONS = {
   refresh: { label: "Refresh my score", href: "/home", use: "Goes to Home, where the user can fetch a newer report after making changes." },
   overdue: { label: "See my overdue amount", use: "Shows what is overdue and why it matters." },
   utilisation: { label: "See my card use", use: "Shows how much of each card's limit is used and why it matters." },
-  autopay: { label: "Set up autopay", use: "Explains how to set up autopay, so no payment is missed by accident." },
+  autopay: { label: "Set up autopay", use: "The four steps to set up autopay, with a tick box for each loan or card." },
   reminders: { label: "Set payment reminders", use: "Adds a monthly reminder to Google Calendar." },
   dispute: { label: "Open the dispute guide", href: "/home/disputes", use: "How to raise a dispute on CIBIL's website about any mistake or an account the user doesn't recognise, the 30-day countdown, and what to do if the reply is late or unfair." },
   cards: { label: "Find a card", href: "/toolkit/cards", use: "The card finder: a few questions, then cards that fit, with one recommended." },

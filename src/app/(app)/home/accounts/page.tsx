@@ -55,7 +55,7 @@ export default function AccountsPage() {
         <ActionDialog
           report={report}
           action={opened.id === "autopay" ? autopayAction([openedAccount]) : reminderAction([openedAccount])}
-          trackable={opened.id === "autopay"}
+          trackable={false}
           onClose={() => setOpened(null)}
         />
       )}

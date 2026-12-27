@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AskAiContext } from "@/components/ask-ai";
 import { AskButton } from "@/components/ask-button";
 import { ChatWindow, isPhone } from "@/components/chat-window";
 import { Icon } from "@/components/icons";
@@ -16,11 +17,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [chatOpen, setChatOpen] = useState<boolean | null>(null);
+  const [draft, setDraft] = useState({ id: 0, text: "" });
   const signedOut = state !== null && !user;
 
   useEffect(() => {
     if (signedOut) router.replace("/");
   }, [signedOut, router]);
+
+  function openChat(text = "") {
+    setDraft(({ id }) => ({ id: id + 1, text }));
+    setChatOpen(true);
+  }
 
   /** The chat fills a phone, so it makes way for the page it led to. */
   const makeWay = () => { if (isPhone()) setChatOpen((open) => open && false); };
@@ -29,7 +36,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <>
+    <AskAiContext value={openChat}>
       {/* Hidden behind the chat on a phone, so the keyboard and screen readers skip it. */}
       <div className={`flex h-dvh flex-col ${chatOpen ? "max-md:invisible" : ""}`}>
         <header className="border-b border-line bg-white">
@@ -56,10 +63,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="relative min-h-0 flex-1 overflow-y-auto">{children}</main>
-        <AskButton open={chatOpen} onOpen={() => setChatOpen(true)} />
+        <AskButton open={chatOpen} onOpen={() => openChat()} />
         <BottomTabs />
       </div>
-      {chatOpen && <ChatWindow onClose={() => setChatOpen(false)} onLeave={makeWay} />}
-    </>
+      {chatOpen && <ChatWindow draft={draft} onClose={() => setChatOpen(false)} onLeave={makeWay} />}
+    </AskAiContext>
   );
 }

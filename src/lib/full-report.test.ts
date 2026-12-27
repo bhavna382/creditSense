@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fetchReport } from "@/server/bureau/client";
-import { autopayAction, doneKeys, isMarkedDone } from "./actions";
+import { autopayAction, autopaySteps, doneKeys, isMarkedDone } from "./actions";
 import { accountDetails, historyTable, sortAccounts } from "./full-report";
 
 test("every reported month appears once, in its own year", async () => {
@@ -36,4 +36,14 @@ test("autopay is done only when every account is, or was marked before we tracke
   expect(isMarkedDone(both, doneKeys(one))).toBe(false);
   expect(isMarkedDone(both, doneKeys(both))).toBe(true);
   expect(isMarkedDone(both, ["autopay"])).toBe(true);
+});
+
+test("the autopay steps only mention what the user has", () => {
+  const text = (hasLoan: boolean, hasCard: boolean) => JSON.stringify(autopaySteps(hasLoan, hasCard));
+  expect(text(true, false)).not.toMatch(/card/i);
+  expect(text(false, true)).not.toContain("EMI");
+  for (const steps of [autopaySteps(true, false), autopaySteps(false, true)]) {
+    expect(steps).toHaveLength(4);
+    for (const { points } of steps) expect(points.length).toBeGreaterThan(0);
+  }
 });

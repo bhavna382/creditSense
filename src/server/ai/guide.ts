@@ -1,3 +1,4 @@
+import { autopaySteps } from "@/lib/actions";
 import { SCORE_BANDS } from "@/lib/analysis";
 import { BUTTONS, type ButtonId } from "@/lib/assistant";
 import { AVOID, FACTORS, FIRST_STEPS, HELPS } from "@/lib/basics";
@@ -42,6 +43,13 @@ ${list(CIBIL_STEPS)}
 - A dispute should be resolved within 30 days. After that, RBI rules give ₹100 for each day of delay, even if the dispute is then rejected.
 - If the reply is late or unfair, the user can contact CIBIL's nodal officer, then its principal nodal officer, and may then be able to go to the RBI Ombudsman for free.
 - An account that still isn't theirs after the checks could be fraud. They should report it at cybercrime.gov.in or call 1930, and dispute it too.
+
+AUTOPAY
+The app shows the same steps for every lender:
+${autopaySteps(true, true).map(({ title, points }) => `${title}:\n${list(points)}`).join("\n")}
+- NACH and e-mandate are names for letting a lender collect money from a bank account on the due date.
+- Lenders change their menus, and we don't have them. Never give an exact menu path. Say what to look for, and to ask the lender if they can't find it.
+- If the user needs help and hasn't said which loan or card, ask which one, and where they are stuck.
 
 CARDS WE COMPARE
 ${list(CARDS.map(({ name, deposit, fee, needs }) => `${name}: ${deposit ? `needs a fixed deposit of at least ${formatRupees(deposit)}` : "no deposit"}. ${fee}. ${needs}`))}

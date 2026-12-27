@@ -3,12 +3,13 @@
 import { doneKeys, isInfo, isMarkedDone, type Action } from "@/lib/actions";
 import { setDone, type SavedReport } from "@/lib/store";
 import { Modal } from "./modal";
+import { AutopayGuide } from "./autopay-guide";
 import { ReminderForm } from "./reminder-form";
 
 type Props = { report: SavedReport; action: Action; /** False hides the "Mark as done" button. */ trackable?: boolean; onClose: () => void };
 
 export function ActionDialog({ report, action, trackable = true, onClose }: Props) {
-  const { id, title, value, detail, accounts, steps } = action;
+  const { id, title, value, detail, accounts } = action;
   const isDone = isMarkedDone(action, report.done);
 
   return (
@@ -17,7 +18,7 @@ export function ActionDialog({ report, action, trackable = true, onClose }: Prop
         <>
           {value && <p className="text-4xl font-bold tracking-tight">{value}</p>}
           <p>{detail}</p>
-          {id !== "reminders" && (
+          {isInfo(id) && (
             <ul className="divide-y divide-line border-y border-line">
               {accounts.map((account) => (
                 <li key={account.id} className="flex justify-between gap-4 py-2">
@@ -27,11 +28,7 @@ export function ActionDialog({ report, action, trackable = true, onClose }: Prop
               ))}
             </ul>
           )}
-          {steps.length > 0 && (
-            <ol className="list-decimal space-y-2 pl-5">
-              {steps.map((step) => <li key={step}>{step}</li>)}
-            </ol>
-          )}
+          {id === "autopay" && <AutopayGuide report={report} action={action} onClose={close} />}
           {id === "reminders" && <ReminderForm accounts={accounts} />}
           {isInfo(id) && (
             <button
@@ -44,7 +41,7 @@ export function ActionDialog({ report, action, trackable = true, onClose }: Prop
               Got it
             </button>
           )}
-          {trackable && !isInfo(id) && <footer className="border-t border-line pt-4">
+          {trackable && id === "reminders" && <footer className="border-t border-line pt-4">
             <button
               onClick={() => {
                 setDone(report.id, isDone ? [id, ...doneKeys(action)] : doneKeys(action), !isDone);

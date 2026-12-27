@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MAX_LENGTH = 1000;
 
-export function AskBox({ onAsk, disabled = false, autoFocus }: { onAsk: (question: string) => void; disabled?: boolean; autoFocus?: boolean }) {
-  const [text, setText] = useState("");
+export function AskBox({ onAsk, disabled = false, autoFocus, draft = "" }: { onAsk: (question: string) => void; disabled?: boolean; autoFocus?: boolean; /** Typed in for the user, who can change it. */ draft?: string }) {
+  const [text, setText] = useState(draft);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // Puts the cursor after the draft, ready to add to it.
+  useEffect(() => box.current?.setSelectionRange(draft.length, draft.length), [draft]);
   const question = text.trim();
 
   function send() {
@@ -20,6 +23,7 @@ export function AskBox({ onAsk, disabled = false, autoFocus }: { onAsk: (questio
       className="flex items-end gap-2 rounded-2xl border border-line bg-white p-2 shadow-sm focus-within:border-brand"
     >
       <textarea
+        ref={box}
         aria-label="Your question"
         value={text}
         rows={1}
