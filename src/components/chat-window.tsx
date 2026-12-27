@@ -7,6 +7,7 @@ import { AI_NAME } from "@/lib/config";
 import { askQuestion, clearChat, useSession } from "@/lib/store";
 import { AskBox } from "./ask-box";
 import { ChatButtons } from "./chat-buttons";
+import { ConfirmButton } from "./confirm-button";
 import { Icon } from "./icons";
 import { Robot } from "./robot";
 
@@ -47,7 +48,6 @@ export function ChatWindow({ onClose, onLeave }: { onClose: () => void; onLeave:
   }
 
   function clear() {
-    if (!window.confirm("Clear this chat? Your questions and answers will be deleted from this browser.")) return;
     setError(null);
     clearChat();
     box.current?.focus(); // The Clear chat button is gone now.
@@ -66,7 +66,16 @@ export function ChatWindow({ onClose, onLeave }: { onClose: () => void; onLeave:
       <header className="flex items-center gap-2.5 border-b border-line bg-white py-2 pr-2 pl-4">
         <Robot />
         <h2 id="chat-title" className="flex-1 text-lg font-bold">{AI_NAME}</h2>
-        {messages.length > 0 && <button onClick={clear} className="rounded-lg px-3 py-2.5 text-sm font-semibold text-brand hover:bg-canvas">Clear chat</button>}
+        {messages.length > 0 && (
+          <ConfirmButton
+            label="Clear chat"
+            className="rounded-lg px-3 py-2.5 text-sm font-semibold text-brand hover:bg-canvas"
+            title="Clear this chat?"
+            detail="Your questions and the answers will be deleted."
+            confirm="Clear chat"
+            onConfirm={clear}
+          />
+        )}
         <button onClick={onClose} aria-label="Close the chat" className="flex size-11 items-center justify-center rounded-lg text-muted hover:bg-canvas hover:text-ink"><Icon name="close" /></button>
       </header>
 

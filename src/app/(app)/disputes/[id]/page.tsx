@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { ConfirmButton } from "@/components/confirm-button";
 import { DisputeBadge } from "@/components/dispute-badge";
 import { EmailLender, ProofList, Timeline, TrackerSteps } from "@/components/dispute-steps";
 import { EDGE, LINK, OfficialLinks, Section } from "@/components/section";
@@ -20,8 +21,8 @@ export default function DisputePage() {
   if (!dispute) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="heading">This dispute isn&apos;t in this browser</h1>
-        <p className="mt-2 text-muted">It may have been removed, or belong to another user or device.</p>
+        <h1 className="heading">We couldn&apos;t find this dispute</h1>
+        <p className="mt-2 text-muted">It may have been removed, or belong to another account.</p>
         <Link href="/home/disputes" className="mt-4 inline-block font-semibold text-brand">See your disputes</Link>
       </div>
     );
@@ -31,7 +32,6 @@ export default function DisputePage() {
   const reported = dispute.result === "reported";
 
   function remove() {
-    if (!window.confirm("Remove this dispute and its email draft from this browser? This can't be undone.")) return;
     router.replace("/home/disputes");
     deleteDispute(dispute!.id);
   }
@@ -40,7 +40,14 @@ export default function DisputePage() {
     <div className="min-h-full bg-white pb-20 leading-relaxed">
       <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-3 text-sm font-semibold">
         <Link href="/home/disputes" className="text-brand hover:underline">← All disputes</Link>
-        <button onClick={remove} className="text-red-700 hover:underline">Remove this dispute</button>
+        <ConfirmButton
+          label="Remove this dispute"
+          className="text-red-700 hover:underline"
+          title="Remove this dispute?"
+          detail="Its steps and email draft will be deleted."
+          confirm="Remove"
+          onConfirm={remove}
+        />
       </div>
 
       <article>

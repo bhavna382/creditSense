@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Icon, type IconName } from "@/components/icons";
 import { Journey } from "@/components/journey";
 import { NoReport } from "@/components/no-report";
@@ -24,10 +25,6 @@ export default function DashboardPage() {
   const { user, messages, reports, dates, disputes } = session;
   const report = latestReport(reports);
   const hasData = messages.length + reports.length + dates.length + disputes.length > 0;
-
-  function remove() {
-    if (window.confirm(`Delete all of ${user.name}'s report, chat, dates and disputes from this browser? This can't be undone.`)) deleteMyData();
-  }
 
   return (
     <div className="space-y-6">
@@ -102,11 +99,15 @@ export default function DashboardPage() {
 
       {hasData && (
         <section aria-labelledby="my-data" className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
-          <div>
-            <h2 id="my-data" className="subheading">Your data</h2>
-            <p className="text-sm text-muted">Everything is kept only in this browser.</p>
-          </div>
-          <button onClick={remove} className="rounded-xl border border-line bg-white px-4 py-2 font-semibold text-red-700 hover:border-critical">Delete my data</button>
+          <h2 id="my-data" className="subheading">Your data</h2>
+          <ConfirmButton
+            label="Delete my data"
+            className="rounded-xl border border-line bg-white px-4 py-2 font-semibold text-red-700 hover:border-critical"
+            title="Delete your data?"
+            detail="Your credit report, chat, dates and disputes will be deleted."
+            confirm="Delete my data"
+            onConfirm={deleteMyData}
+          />
         </section>
       )}
     </div>

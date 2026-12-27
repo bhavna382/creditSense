@@ -82,7 +82,7 @@ function EmailDraft({ dispute }: { dispute: Dispute }) {
         </button>
         {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
         <p className="mt-3 text-sm text-muted">
-          Google&apos;s AI writes the email from what you type above. Your name, account and amounts are added here in your browser.
+          Google&apos;s AI writes the email from what you type above. Your name, account and amounts are added afterwards, and aren&apos;t shared with it.
           {email !== undefined && " Writing it again replaces your edits."}
         </p>
       </div>
