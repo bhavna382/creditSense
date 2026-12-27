@@ -20,7 +20,7 @@ const answer = z.object({
 
 export async function POST(request: Request) {
   const { data, success } = input.safeParse(await request.json().catch(() => null));
-  if (!success) return Response.json({ error: "We couldn't read that question. Please start a new chat." }, { status: 400 });
+  if (!success) return Response.json({ error: "We couldn't read that question. Please clear the chat and ask again." }, { status: 400 });
 
   const instructions = chatInstructions(data.briefing, data.buttons);
   const given = [instructions, ...data.messages.map(({ text }) => text)].join("\n");

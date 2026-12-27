@@ -7,7 +7,7 @@ import type { SavedReport } from "./store";
 
 async function session(id: DemoUserId, extra: Partial<SavedReport> = {}): Promise<Session> {
   const data = await fetchReport(id);
-  return { user: DEMO_USERS.find((user) => user.id === id)!, chats: [], dates: [], disputes: [], reports: [{ id: "r", userId: id, data, ...extra }] };
+  return { user: DEMO_USERS.find((user) => user.id === id)!, messages: [], dates: [], disputes: [], reports: [{ id: "r", userId: id, data, ...extra }] };
 }
 const TODAY = "2026-12-26";
 

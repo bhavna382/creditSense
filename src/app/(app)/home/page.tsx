@@ -21,12 +21,12 @@ const TOOLKIT: { title: string; detail: string; href: string; icon: IconName }[]
 export default function DashboardPage() {
   const session = useSession();
   if (!session) return null;
-  const { user, chats, reports, dates, disputes } = session;
+  const { user, messages, reports, dates, disputes } = session;
   const report = latestReport(reports);
-  const hasData = chats.length + reports.length + dates.length + disputes.length > 0;
+  const hasData = messages.length + reports.length + dates.length + disputes.length > 0;
 
   function remove() {
-    if (window.confirm(`Delete all of ${user.name}'s chats, reports, dates and disputes from this browser? This can't be undone.`)) deleteMyData();
+    if (window.confirm(`Delete all of ${user.name}'s report, chat, dates and disputes from this browser? This can't be undone.`)) deleteMyData();
   }
 
   return (

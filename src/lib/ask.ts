@@ -1,7 +1,7 @@
 import { availableButtons, cleanButtons, hideIdentity, layOutAnswer, type RawButton } from "./assistant";
 import { briefing } from "./briefing";
 import { todayInIndia } from "./reminder";
-import { addMessage, getState, latestReport, sessionOf, type Dispute } from "./store";
+import { getState, latestReport, saveAnswer, sessionOf, type Dispute, type Message } from "./store";
 
 /** Enough for follow-up questions without sending a whole long chat. */
 const RECENT_MESSAGES = 12;
@@ -16,24 +16,23 @@ async function post<T>(url: string, body: object): Promise<T> {
   return result;
 }
 
-async function answerChat(chatId: string) {
+async function answer(question: Message) {
   const session = sessionOf(getState());
-  const chat = session?.chats.find(({ id }) => id === chatId);
-  if (!session || !chat) return;
+  if (session?.user.id !== question.userId) return;
   const report = latestReport(session.reports);
   const names = [session.user.name, report?.data.name ?? ""];
   const buttons = availableButtons(session);
-  const messages = chat.messages.slice(-RECENT_MESSAGES).map(({ role, text }) => ({ role, text: hideIdentity(text, names) }));
+  const messages = session.messages.slice(-RECENT_MESSAGES).map(({ role, text }) => ({ role, text: hideIdentity(text, names) }));
   const result = await post<{ answer: string; buttons: RawButton[] }>("/api/chat", { briefing: briefing(session, todayInIndia()), buttons, messages });
-  addMessage(chatId, { role: "assistant", text: layOutAnswer(result.answer), buttons: cleanButtons(result.buttons, buttons, report) });
+  saveAnswer(question, layOutAnswer(result.answer), cleanButtons(result.buttons, buttons, report));
 }
 
 const waiting = new Map<string, Promise<void>>();
 
-/** Answers the last question in a chat. Asking again while it waits returns the same request, so nothing is sent twice. */
-export function ask(chatId: string): Promise<void> {
-  const request = waiting.get(chatId) ?? answerChat(chatId).finally(() => waiting.delete(chatId));
-  waiting.set(chatId, request);
+/** Asking again while an answer is on the way returns the same request, so nothing is sent twice. */
+export function ask(question: Message): Promise<void> {
+  const request = waiting.get(question.id) ?? answer(question).finally(() => waiting.delete(question.id));
+  waiting.set(question.id, request);
   return request;
 }
 

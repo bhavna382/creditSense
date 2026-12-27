@@ -7,14 +7,8 @@ import { latestReport, type CreditReport } from "./report";
 
 export { latestReport };
 
-export type Message = { id: string; role: "user" | "assistant"; text: string; buttons?: Button[] };
-export type Chat = {
-  id: string;
-  userId: DemoUserId;
-  title: string;
-  createdAt: string;
-  messages: Message[];
-};
+/** Each user has one conversation, which is all of their messages in order. */
+export type Message = { id: string; userId: DemoUserId; role: "user" | "assistant"; text: string; buttons?: Button[] };
 export type SavedReport = {
   id: string;
   userId: DemoUserId;
@@ -31,10 +25,10 @@ export type SavedReport = {
 /** A day the user entered. It repeats monthly and isn't tied to one report, so it stays when a newer report arrives. */
 export type PaymentDate = { userId: DemoUserId; account: string; kind: "due date" | "statement date"; day: number; emi?: number | null; savedAt?: string };
 export type Dispute = { id: string; userId: DemoUserId; createdAt: string } & DisputeFacts & DisputeProgress;
-export type AppState = { userId: DemoUserId | null; chats: Chat[]; reports: SavedReport[]; dates: PaymentDate[]; disputes: Dispute[] };
+export type AppState = { userId: DemoUserId | null; messages: Message[]; reports: SavedReport[]; dates: PaymentDate[]; disputes: Dispute[] };
 
 export const STORAGE_KEY = "credit-coach:v2";
-const EMPTY: AppState = { userId: null, chats: [], reports: [], dates: [], disputes: [] };
+const EMPTY: AppState = { userId: null, messages: [], reports: [], dates: [], disputes: [] };
 
 let state: AppState | null = null;
 const listeners = new Set<() => void>();
@@ -43,10 +37,10 @@ const notify = () => listeners.forEach((listener) => listener());
 /** Falls back to an empty state if the saved data is missing or damaged. */
 export function parseState(raw: string | null): AppState {
   try {
-    const saved = { ...EMPTY, ...JSON.parse(raw ?? "null") };
-    if (!Array.isArray(saved.chats) || !Array.isArray(saved.reports)) return EMPTY;
+    const { userId, reports, messages, dates, disputes } = JSON.parse(raw ?? "null");
+    if (!Array.isArray(reports)) return EMPTY;
     const list = (value: unknown) => (Array.isArray(value) ? value : []);
-    return { ...saved, dates: list(saved.dates), disputes: list(saved.disputes), userId: isDemoUser(saved.userId) ? saved.userId : null };
+    return { userId: isDemoUser(userId) ? userId : null, reports, messages: list(messages), dates: list(dates), disputes: list(disputes) };
   } catch {
     return EMPTY;
   }
@@ -87,7 +81,7 @@ export function sessionOf(state: AppState | null) {
   const user = DEMO_USERS.find(({ id }) => id === state?.userId);
   if (!state || !user) return null;
   const mine = (item: { userId: DemoUserId }) => item.userId === user.id;
-  return { user, chats: state.chats.filter(mine), reports: state.reports.filter(mine), dates: state.dates.filter(mine), disputes: state.disputes.filter(mine) };
+  return { user, messages: state.messages.filter(mine), reports: state.reports.filter(mine), dates: state.dates.filter(mine), disputes: state.disputes.filter(mine) };
 }
 
 export const useSession = () => sessionOf(useAppState());
@@ -99,30 +93,18 @@ export const signOut = () => update((current) => ({ ...current, userId: null }))
 export const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-const newMessage = (message: Omit<Message, "id">): Message => ({ id: newId(), ...message });
-const MAX_TITLE = 60;
+export const askQuestion = (text: string) =>
+  update((current) => (current.userId ? { ...current, messages: [...current.messages, { id: newId(), userId: current.userId, role: "user", text }] } : current));
 
-/** Starts a chat with the user's first question and returns its ID. */
-export function createChat(question: string): string {
-  const { userId } = getState();
-  if (!userId) throw new Error("Sign in before starting a chat");
-  const chat: Chat = {
-    id: newId(),
-    userId,
-    title: question.length > MAX_TITLE ? `${question.slice(0, MAX_TITLE).trimEnd()}…` : question,
-    createdAt: new Date().toISOString(),
-    messages: [newMessage({ role: "user", text: question })],
-  };
-  update((current) => ({ ...current, chats: [chat, ...current.chats] }));
-  return chat.id;
-}
+/** Does nothing if the chat was cleared or moved on while the answer was on the way. */
+export const saveAnswer = ({ id, userId }: Message, text: string, buttons: Button[]) =>
+  update((current) =>
+    current.messages.findLast((message) => message.userId === userId)?.id === id
+      ? { ...current, messages: [...current.messages, { id: newId(), userId, role: "assistant", text, buttons }] }
+      : current,
+  );
 
-/** Does nothing if the chat was deleted while the answer was on the way. */
-export const addMessage = (chatId: string, message: Omit<Message, "id">) =>
-  update((current) => ({ ...current, chats: current.chats.map((chat) => (chat.id === chatId ? { ...chat, messages: [...chat.messages, newMessage(message)] } : chat)) }));
-
-export const deleteChat = (id: string) =>
-  update((current) => ({ ...current, chats: current.chats.filter((chat) => chat.id !== id) }));
+export const clearChat = () => update((current) => ({ ...current, messages: current.messages.filter(({ userId }) => userId !== current.userId) }));
 
 /** Keeps the user's answers when their next report arrives, so an account they called wrong never asks for money again. */
 function carryOver(current: AppState, userId: DemoUserId, data: CreditReport): Pick<SavedReport, "flags" | "done" | "doneAt"> {
@@ -227,7 +209,7 @@ export const deleteDispute = (id: string) =>
 export const deleteMyData = () =>
   update((current) => {
     const others = <T extends { userId: DemoUserId }>(items: T[]) => items.filter((item) => item.userId !== current.userId);
-    return { ...current, chats: others(current.chats), reports: others(current.reports), dates: others(current.dates), disputes: others(current.disputes) };
+    return { ...current, messages: others(current.messages), reports: others(current.reports), dates: others(current.dates), disputes: others(current.disputes) };
   });
 
 /** Our own reference, only for use inside this app. CIBIL gives the official one. */

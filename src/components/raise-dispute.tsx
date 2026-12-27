@@ -32,6 +32,7 @@ export function RaiseDispute({ report: { id, data }, start, onClose }: { report:
     const flag = { accountId, issue };
     addFlag(id, flag);
     router.push(`/disputes/${openDispute(describeDispute(data, flag))}`);
+    onClose();
   }
 
   return (

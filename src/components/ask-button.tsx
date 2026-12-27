@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AI_NAME } from "@/lib/config";
@@ -23,15 +22,13 @@ const HINTS: Record<string, string> = {
 };
 
 /** The floating button that opens the chat, with a small pop-up that shows now and then. */
-export function AskButton() {
+export function AskButton({ open, onOpen }: { /** Null until the chat is first opened. */ open: boolean | null; onOpen: () => void }) {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
   const hint = useRef<HTMLDivElement>(null);
-  /** The chat has its own question box. */
-  const inChat = pathname.startsWith("/chat") || pathname === "/home/chats";
 
   useEffect(() => {
-    if (inChat) return stopForThisVisit();
+    if (open) return stopForThisVisit();
     let timer: number;
     const later = (run: () => void, wait: number) => { timer = window.setTimeout(run, wait); };
 
@@ -58,9 +55,9 @@ export function AskButton() {
       clearTimeout(timer);
       setVisible(false);
     };
-  }, [pathname, inChat]);
+  }, [pathname, open]);
 
-  if (inChat) return null;
+  if (open) return null;
 
   function close() {
     localStorage.setItem(CLOSED_KEY, new Date().toDateString());
@@ -74,17 +71,18 @@ export function AskButton() {
         inert={!visible}
         className={`flex items-center rounded-xl rounded-br-sm border border-line bg-white pl-3 text-sm shadow-lg transition duration-300 motion-reduce:transition-none ${visible ? "pointer-events-auto" : "translate-y-2 opacity-0"}`}
       >
-        <Link href="/chat" className="py-2">{HINTS[pathname] ?? "Have a doubt?"} <span className="font-semibold text-brand">Ask me</span></Link>
+        <button onClick={onOpen} className="py-2">{HINTS[pathname] ?? "Have a doubt?"} <span className="font-semibold text-brand">Ask me</span></button>
         <button onClick={close} aria-label="Close" className="p-2 text-muted hover:text-ink"><Icon name="close" className="size-4" /></button>
       </div>
-      <Link
-        href="/chat"
+      <button
+        onClick={onOpen}
+        autoFocus={open === false} // Closing the chat brings the focus back here.
         aria-label={`Ask the ${AI_NAME}`}
         className="pointer-events-auto flex items-center gap-2 rounded-full bg-brand p-1.5 font-semibold text-white shadow-lg ring-2 ring-white hover:bg-[#1a3798] md:pr-4.5"
       >
         <Robot className={`size-9 ${visible ? "motion-safe:animate-wave" : ""}`} />
         <span className="max-md:hidden">{AI_NAME}</span>
-      </Link>
+      </button>
     </div>
   );
 }

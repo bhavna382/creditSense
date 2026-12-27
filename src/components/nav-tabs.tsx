@@ -11,7 +11,6 @@ const TABS: { href: string; label: string; short: string; icon: IconName; inside
   { href: "/home/accounts", label: "Loans and cards", short: "Accounts", icon: "card" },
   { href: "/home/disputes", label: "Disputes", short: "Disputes", icon: "flag", inside: "/disputes" },
   { href: "/home/report", label: "Full report", short: "Report", icon: "report" },
-  { href: "/home/chats", label: "Chats", short: "Chats", icon: "chat", inside: "/chat" },
 ];
 
 function useTabs() {
@@ -56,7 +55,7 @@ export function TopTabs() {
 export function BottomTabs() {
   return (
     <nav aria-label="Main" className="border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
-      <ul className="grid grid-cols-5">
+      <ul className="grid grid-cols-4">
         {useTabs().map(({ href, short, icon, active, current, count }) => (
           <li key={href}>
             <Link

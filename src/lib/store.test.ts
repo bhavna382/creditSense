@@ -12,14 +12,13 @@ const refresh = () => (vi.resetModules(), import("./store"));
 
 beforeEach(() => saved.clear());
 
-test("chats survive a refresh, newest first", async () => {
+test("the conversation survives a refresh, in order", async () => {
   let store = await refresh();
   store.signIn("ananya");
-  const first = store.createChat("Hi");
-  const second = store.createChat("Second");
+  store.askQuestion("Hi");
+  store.saveAnswer(store.getState().messages[0], "Hello", [{ id: "overdue" }]);
   store = await refresh();
-  expect(store.getState().chats.map((chat) => chat.id)).toEqual([second, first]);
-  expect(store.getState().chats[1].messages[0]).toMatchObject({ role: "user", text: "Hi" });
+  expect(store.getState().messages).toMatchObject([{ role: "user", text: "Hi" }, { role: "assistant", text: "Hello", buttons: [{ id: "overdue" }] }]);
 });
 
 test("a report fetched on Home is saved with the consent and without a chat", async () => {
@@ -27,8 +26,8 @@ test("a report fetched on Home is saved with the consent and without a chat", as
   store.signIn("ananya");
   store.saveFirstReport("ananya", { score: 642 } as CreditReport, "2026-12-26T10:00:00.000Z");
   store = await refresh();
-  const { chats, reports } = store.getState();
-  expect(chats).toEqual([]);
+  const { messages, reports } = store.getState();
+  expect(messages).toEqual([]);
   expect(reports).toMatchObject([{ userId: "ananya", consentAt: "2026-12-26T10:00:00.000Z", fetchedAt: expect.any(String) }]);
 });
 
@@ -45,18 +44,38 @@ test("a problem found on the full report is saved once, beside the others", asyn
   expect(flags()).toEqual([{ accountId: "T001", issue: "balance" }, { accountId: "T001", issue: "status" }]);
 });
 
-test("deleting a chat leaves the others", async () => {
-  let store = await refresh();
+test("clearing the chat only affects the signed-in user, and a late answer is dropped", async () => {
+  const store = await refresh();
+  store.signIn("rahul");
+  store.askQuestion("Rahul's");
   store.signIn("ananya");
-  const keep = store.createChat("Keep");
-  store.deleteChat(store.createChat("Remove"));
-  store = await refresh();
-  expect(store.getState().chats.map((chat) => chat.id)).toEqual([keep]);
+  store.askQuestion("Ananya's");
+  const question = store.getState().messages[1];
+  store.clearChat();
+  store.saveAnswer(question, "Late", []);
+  expect(store.getState().messages).toMatchObject([{ text: "Rahul's" }]);
 });
 
-test.each([null, "", "{broken", "null", "[]", '{"chats":"wrong"}', '{"chats":[],"reports":1}'])("damaged storage %j gives an empty state", async (raw) => {
+test("an answer goes to the user who asked, even after switching", async () => {
+  const store = await refresh();
+  store.signIn("ananya");
+  store.askQuestion("Hi");
+  store.signIn("rahul");
+  store.saveAnswer(store.getState().messages[0], "Hello", []);
+  expect(store.sessionOf(store.getState())!.messages).toEqual([]);
+  store.signIn("ananya");
+  expect(store.sessionOf(store.getState())!.messages).toHaveLength(2);
+});
+
+test("chats from the old version are dropped, and everything else stays", async () => {
   const { parseState } = await refresh();
-  expect(parseState(raw)).toEqual({ userId: null, chats: [], reports: [], dates: [], disputes: [] });
+  const state = parseState('{"userId":"ananya","chats":[{"id":"c"}],"reports":[{"id":"r"}]}');
+  expect(state).toEqual({ userId: "ananya", messages: [], reports: [{ id: "r" }], dates: [], disputes: [] });
+});
+
+test.each([null, "", "{broken", "null", "[]", '{"messages":[]}', '{"messages":[],"reports":1}'])("damaged storage %j gives an empty state", async (raw) => {
+  const { parseState } = await refresh();
+  expect(parseState(raw)).toEqual({ userId: null, messages: [], reports: [], dates: [], disputes: [] });
 });
 
 test("the app keeps working when storage is full", async () => {
@@ -66,41 +85,28 @@ test("the app keeps working when storage is full", async () => {
   vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => {
     throw new Error("QuotaExceededError");
   });
-  store.createChat("Unsaved");
-  expect(store.getState().chats).toHaveLength(1);
+  store.askQuestion("Unsaved");
+  expect(store.getState().messages).toHaveLength(1);
 });
 
 test("an unknown saved user is signed out", async () => {
   const { parseState } = await refresh();
-  expect(parseState('{"userId":"nobody","chats":[]}').userId).toBeNull();
+  expect(parseState('{"userId":"nobody","reports":[]}').userId).toBeNull();
 });
 
-test("each user sees only their own chats and reports", async () => {
+test("each user sees only their own messages and reports", async () => {
   let store = await refresh();
   store.signIn("ananya");
-  const id = store.createChat("Ananya's chat");
+  store.askQuestion("Ananya's question");
   store.saveFirstReport("ananya", { score: 642 } as CreditReport, "2026-12-26T10:00:00.000Z");
   store.signIn("rahul");
-  expect(store.sessionOf(store.getState())).toMatchObject({ user: { name: "Rahul" }, chats: [], reports: [] });
+  expect(store.sessionOf(store.getState())).toMatchObject({ user: { name: "Rahul" }, messages: [], reports: [] });
   store.signOut();
   store = await refresh();
   expect(store.sessionOf(store.getState())).toBeNull();
-  expect(() => store.createChat("Nobody's chat")).toThrow();
+  store.askQuestion("Nobody's question");
   store.signIn("ananya");
-  expect(store.sessionOf(store.getState())).toMatchObject({ chats: [{ id }], reports: [{ userId: "ananya" }] });
-});
-
-test("an answer keeps its buttons, and is ignored if the chat is gone", async () => {
-  let store = await refresh();
-  store.signIn("ananya");
-  const id = store.createChat("Why is my score low? ".repeat(10));
-  store.addMessage(id, { role: "assistant", text: "Because", buttons: [{ id: "overdue" }] });
-  store.addMessage("deleted", { role: "assistant", text: "Lost" });
-  store = await refresh();
-  const { chats } = store.getState();
-  expect(chats).toHaveLength(1);
-  expect(chats[0].title.length).toBeLessThan(65);
-  expect(chats[0].messages).toMatchObject([{ role: "user" }, { text: "Because", buttons: [{ id: "overdue" }] }]);
+  expect(store.sessionOf(store.getState())).toMatchObject({ messages: [{ text: "Ananya's question" }], reports: [{ userId: "ananya" }] });
 });
 
 test("undo clears a finished step from every report", async () => {
@@ -150,8 +156,8 @@ test("payment dates survive a refresh, replace the old day, and stay private to 
 
 test("data saved before payment dates existed still loads", async () => {
   const { parseState } = await refresh();
-  expect(parseState('{"userId":"ananya","chats":[],"reports":[]}').dates).toEqual([]);
-  expect(parseState('{"chats":[],"reports":[],"dates":5}').dates).toEqual([]);
+  expect(parseState('{"userId":"ananya","reports":[]}').dates).toEqual([]);
+  expect(parseState('{"reports":[],"dates":5}').dates).toEqual([]);
 });
 
 test("a dispute is opened once, survives a refresh, and can be reopened in a newer report after it ends", async () => {
@@ -219,11 +225,11 @@ test("deleting my data leaves other users alone, and a late refresh can't bring 
   const { store, later, session } = await ananyaWithReport();
   store.saveDate({ account: "Loan (1)", kind: "due date", day: 5 });
   store.signIn("rahul");
-  store.createChat("Rahul's");
+  store.askQuestion("Rahul's");
   store.signIn("ananya");
   store.deleteMyData();
   store.refreshReport("ananya", later);
-  expect(session()).toMatchObject({ user: { id: "ananya" }, chats: [], reports: [], dates: [], disputes: [] });
+  expect(session()).toMatchObject({ user: { id: "ananya" }, messages: [], reports: [], dates: [], disputes: [] });
   store.signIn("rahul");
-  expect(session().chats).toHaveLength(1);
+  expect(session().messages).toHaveLength(1);
 });
